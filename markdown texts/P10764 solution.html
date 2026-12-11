@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>题意与题解</title>
+
+<style>
+  :root {
+    --bg: #ffffff;
+    --text: #222222;
+    --muted: #666666;
+    --border: #e5e5e5;
+    --code-bg: #f6f8fa;
+    --accent: #0969da;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0 auto;
+    max-width: 860px;
+    padding: 32px 20px 64px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+                 "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.75;
+    color: var(--text);
+    background: var(--bg);
+  }
+
+  h1 {
+    font-size: 1.55em;
+    margin: 2em 0 0.6em;
+    padding-bottom: 0.3em;
+    border-bottom: 1px solid var(--border);
+  }
+  h1:first-child { margin-top: 0; }
+
+  p { margin: 0.85em 0; }
+
+  ol, ul { padding-left: 1.6em; }
+  li { margin: 0.35em 0; }
+
+  code {
+    font-family: "JetBrains Mono", "Fira Code", Consolas,
+                 "Courier New", monospace;
+    font-size: 0.9em;
+    background: var(--code-bg);
+    padding: 0.15em 0.35em;
+    border-radius: 4px;
+  }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    overflow: auto;
+    max-height: 75vh;
+    line-height: 1.55;
+    tab-size: 4;
+  }
+
+  pre code {
+    background: none;
+    padding: 0;
+    font-size: 0.88em;
+  }
+
+  .math-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.2em 0;
+  }
+
+  mjx-container { color: inherit; }
+
+  details {
+    margin: 1.6em 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0 16px;
+  }
+  details[open] { padding-bottom: 10px; }
+
+  summary {
+    cursor: pointer;
+    padding: 12px 0;
+    font-weight: 600;
+    color: var(--accent);
+    user-select: none;
+  }
+  summary:hover { text-decoration: underline; }
+
+  @media (max-width: 600px) {
+    body { padding: 20px 14px 48px; }
+    h1   { font-size: 1.3em; }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117;
+      --text: #c9d1d9;
+      --muted: #8b949e;
+      --border: #30363d;
+      --code-bg: #161b22;
+      --accent: #58a6ff;
+    }
+  }
+</style>
+
+<!-- MathJax 配置必须在加载脚本之前 -->
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath:  [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$'], ['\\[', '\\]']]
+    },
+    options: {
+      skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+    }
+  };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+
+<body>
+
+<h1>题意</h1>
+
+<p>给定一堵由 $n$ 个墙组成的围墙，每个墙 $i$ 的高度 $h_i\in\{a_i,b_i\}$，对于所有可能的 $h$ 求最大积水量之和模 $10^9+7$ 的结果。</p>
+
+<p><strong>数据范围：</strong>$n\leq 5\times 10^5,\ 1\leq a_i,b_i\leq 10^9,\ a_i\neq b_i$。</p>
+
+<h1>题解</h1>
+
+<p>拆贡献，对每一位分别考虑，第 $i$ 位在高度 $H$ 有积水等价于</p>
+
+<ol>
+  <li>$pre_{i-1}\geq H$；</li>
+  <li>$suf_{i+1}\geq H$；</li>
+  <li>$h_i\lt H$。</li>
+</ol>
+
+<p>令 $w_i$ 为第 $i$ 位满足 $h_i\lt H$ 的 $h_i$ 的个数，则由容斥原理，前缀合法的方案数即为总方案数减去每个数都小于 $H$ 的方案数，即</p>
+
+<div class="math-display">
+$$
+P_i=2^{i-1}-\prod_{j=1}^{i-1}w_j
+$$
+</div>
+
+<p>同理可定义</p>
+
+<div class="math-display">
+$$
+S_i=2^{n-i}-\prod_{j=i+1}^n w_j
+$$
+</div>
+
+<p>所以第 $i$ 位总的方案数即为</p>
+
+<div class="math-display">
+$$
+\begin{aligned}
+\text{cnt}(i)
+&=P_i\times S_i\times w_i\\
+&=\left(2^{i-1}-\prod_{j=1}^{i-1}w_j\right)
+  \left(2^{n-i}-\prod_{j=i+1}^n w_j\right)w_i\\
+&=\left(2^{n-1}
+  -2^{n-i}\prod_{j=1}^{i-1}w_j
+  -2^{i-1}\prod_{j=i+1}^n w_j
+  +\dfrac{\prod_{j=1}^n w_j}{w_i}\right)w_i\\
+&=2^{n-1}w_i
+  -2^{n-i}\prod_{j=1}^{i}w_j
+  -2^{i-1}\prod_{j=i}^{n}w_j
+  +\prod_{j=1}^{n}w_j
+\end{aligned}
+$$
+</div>
+
+<p>所以总贡献即为</p>
+
+<div class="math-display">
+$$
+\begin{aligned}
+f(H)
+&=\sum_{i=1}^n\text{cnt}(i)\\
+&=\sum_{i=1}^n\left(
+  2^{n-1}w_i
+  -2^{n-i}\prod_{j=1}^{i}w_j
+  -2^{i-1}\prod_{j=i}^{n}w_j
+  +\prod_{j=1}^{n}w_j
+\right)\\
+&=2^{n-1}\sum_{i=1}^n w_i
+  -\sum_{i=1}^n 2^{n-i}\prod_{j=1}^{i}w_j
+  -\sum_{i=1}^n 2^{i-1}\prod_{j=i}^{n}w_j
+  +n\prod_{j=1}^{n}w_j
+\end{aligned}
+$$
+</div>
+
+<p>又因为 $w_i=[H\lt a_i]+[H\lt b_i]$ 是一个非常适合用扫描线维护的东西，故把所有 $a_i,b_i$ 按值从小到大排序，最后相当于 $\mathcal O(n)$ 次单点修改，线段树维护即可。</p>
+
+<details>
+<summary>代码（点击展开）</summary>
+
+<pre><code class="language-cpp">#include&lt;bits/stdc++.h&gt;
+using namespace std;
+#define int long long
+template&lt;uint32_t mod&gt;
+struct mod_int
+{
+    static_assert(mod&gt;0, "mod must be positive");
+    uint32_t a;
+    mod_int():a(0){}
+    mod_int(int64_t a):a((a%mod+mod)%mod){}
+    mod_int(uint64_t a,bool):a(a){}
+    mod_int operator-()const{return a?mod_int(mod-a,true):mod_int(0,true);}
+    mod_int operator+(const mod_int&amp; b)const
+    {
+        uint64_t c=a+b.a;
+        if(c&gt;=mod)c-=mod;
+        return mod_int(c,true);
+    }
+    mod_int operator-(const mod_int&amp; b)const
+    {
+        uint64_t c=a+mod-b.a;
+        if(c&gt;=mod)c-=mod;
+        return mod_int(c,true);
+    }
+    mod_int operator*(const mod_int&amp; b)const
+    {
+        return mod_int(1ull*a*b.a%mod,true);
+    }
+    mod_int&amp; operator+=(const mod_int&amp; b){return *this=*this+b;}
+    mod_int&amp; operator-=(const mod_int&amp; b){return *this=*this-b;}
+    mod_int&amp; operator*=(const mod_int&amp; b){return *this=*this*b;}
+    bool operator==(const mod_int&amp; b)const{return a==b.a;}
+    bool operator!=(const mod_int&amp; b)const{return a!=b.a;}
+    friend std::istream&amp; operator&gt;&gt;(std::istream&amp; in,mod_int&amp; b)
+    {
+        int64_t a;in&gt;&gt;a;
+        b=mod_int(a);
+        return in;
+    }
+    friend std::ostream&amp; operator&lt;&lt;(std::ostream&amp; out,const mod_int&amp; b)
+    {
+        return out&lt;&lt;b.a;
+    }
+};
+using mint=mod_int&lt;1000000007&gt;;
+vector&lt;mint&gt;pw;
+struct SegmentTree
+{
+    int n;
+    #define ls (p&lt;&lt;1)
+    #define rs (p&lt;&lt;1|1)
+    #define mid ((l+r)&gt;&gt;1)
+    struct node_t
+    {
+        mint sum;// \sum_{i=1}^n w_i
+        mint pre;// \sum_{i=1}^n 2^{n-i}\prod_{j=1}^i w_j
+        mint suf;// \sum_{i=1}^n 2^{i-1}\prod_{j=i}^n w_j
+        mint mul;// \prod_{i=1}^n w_j
+        int len;
+        node_t(int k=0):sum(k),pre(k),suf(k),mul(k),len(1){}
+        node_t(mint sum,mint pre,mint suf,mint mul,int len):
+            sum(sum),pre(pre),suf(suf),mul(mul),len(len){}
+        node_t operator+(const node_t&amp; b)const
+        {
+            const node_t&amp; a=*this;
+            return node_t(
+                a.sum+b.sum,
+                a.pre*pw[b.len]+b.pre*a.mul,
+                b.suf*pw[a.len]+a.suf*b.mul,
+                a.mul*b.mul,
+                a.len+b.len
+            );
+        }
+    };
+    vector&lt;node_t&gt;node;
+    SegmentTree(int n):n(n),node(n&lt;&lt;2){}
+    void build(int p,int l,int r)
+    {
+        node[p].len=r-l+1;
+        if(l==r)return;
+        build(ls,l,mid);
+        build(rs,mid+1,r);
+    }
+    void update(int p,int l,int r,int x,int k)
+    {
+        if(l==r)return node[p]=node_t(k),void();
+        if(x&lt;=mid)update(ls,l,mid,x,k);
+        else update(rs,mid+1,r,x,k);
+        node[p]=node[ls]+node[rs];
+    }
+    mint query()
+    {
+        auto&amp; [sum,pre,suf,mul,len]=node[1];
+        return pw[n-1]*sum-pre-suf+mul*mint(n);
+    }
+    #undef ls
+    #undef rs
+    #undef mid
+};
+signed main()
+{
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    cin&gt;&gt;n;
+    pw.assign(n+1,0);
+    pw[0]=1;
+    for(int i=1;i&lt;=n;++i)pw[i]=pw[i-1]+pw[i-1];
+    vector&lt;int&gt;a(n+1);
+    vector&lt;int&gt;b(n+1);
+    vector&lt;pair&lt;int,int&gt;&gt;modify;
+    for(int i=1;i&lt;=n;++i)cin&gt;&gt;a[i],modify.emplace_back(a[i],i);
+    for(int i=1;i&lt;=n;++i)cin&gt;&gt;b[i],modify.emplace_back(b[i],i);
+    vector&lt;int&gt;w(n+1);
+    SegmentTree tr(n);
+    tr.build(1,1,n);
+    sort(modify.begin(),modify.end());
+    mint ans=0;
+    int lst=modify[0].first;
+    for(int i=0;i&lt;n&lt;&lt;1;)
+    {
+        int cur=modify[i].first;
+        ans+=tr.query()*(cur-lst);
+        while(i&lt;n*2&amp;&amp;modify[i].first==cur)
+        {
+            int pos=modify[i].second;
+            w[pos]++;
+            tr.update(1,1,n,pos,w[pos]);
+            ++i;
+        }
+        lst=cur;
+    }
+    cout&lt;&lt;ans;
+}
+</code></pre>
+
+</details>
+
+</body>
+</html>
