@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Second Minimum</title>
+
+<style>
+  :root {
+    --bg: #ffffff;
+    --text: #222222;
+    --muted: #666666;
+    --border: #e5e5e5;
+    --code-bg: #f6f8fa;
+    --quote-bg: #f8f9fa;
+    --accent: #0969da;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0 auto;
+    max-width: 860px;
+    padding: 32px 20px 64px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+                 "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.75;
+    color: var(--text);
+    background: var(--bg);
+  }
+
+  h1 {
+    font-size: 1.55em;
+    margin: 2em 0 0.6em;
+    padding-bottom: 0.3em;
+    border-bottom: 1px solid var(--border);
+  }
+  h1:first-child { margin-top: 0; }
+
+  h2 { font-size: 1.2em; margin: 1.6em 0 0.5em; }
+
+  p { margin: 0.85em 0; }
+
+  ol, ul { padding-left: 1.6em; }
+  li { margin: 0.35em 0; }
+
+  blockquote {
+    margin: 1em 0;
+    padding: 0.6em 1em;
+    background: var(--quote-bg);
+    border-left: 4px solid var(--accent);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0.5em 0; }
+
+  code {
+    font-family: "JetBrains Mono", "Fira Code", Consolas,
+                 "Courier New", monospace;
+    font-size: 0.9em;
+    background: var(--code-bg);
+    padding: 0.15em 0.35em;
+    border-radius: 4px;
+  }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    overflow: auto;
+    max-height: 75vh;
+    line-height: 1.55;
+    tab-size: 4;
+  }
+
+  pre code {
+    background: none;
+    padding: 0;
+    font-size: 0.88em;
+  }
+
+  .math-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.2em 0;
+  }
+
+  mjx-container { color: inherit; }
+
+  .table-wrap {
+    overflow-x: auto;
+    margin: 1.2em 0;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 0.92em;
+    min-width: 480px;
+  }
+
+  th, td {
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    text-align: center;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  thead th {
+    background: var(--code-bg);
+    font-weight: 600;
+  }
+
+  tbody tr:nth-child(even) { background: var(--code-bg); }
+
+  em { color: var(--muted); }
+
+  @media (max-width: 600px) {
+    body { padding: 20px 14px 48px; }
+    h1   { font-size: 1.3em; }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117;
+      --text: #c9d1d9;
+      --muted: #8b949e;
+      --border: #30363d;
+      --code-bg: #161b22;
+      --quote-bg: #161b22;
+      --accent: #58a6ff;
+    }
+  }
+</style>
+
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath:  [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$'], ['\\[', '\\]']]
+    },
+    options: {
+      skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+    }
+  };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+
+<body>
+
+<h1>Limits</h1>
+
+<ul>
+  <li><strong>时间限制</strong>：3000 ms</li>
+  <li><strong>内存限制</strong>：512 MiB</li>
+  <li><strong>文件 IO</strong>：输入文件 <code>second.in</code>，输出文件 <code>second.out</code></li>
+</ul>
+
+<h1>Problem Statement</h1>
+
+<p>给定一个 $1$ 到 $n$ 的排列 $p_1, p_2, \dots, p_n$。对于 $1 \le i \lt j \le n$，定义 $\text{sec}(i, j)$ 为 $p_i, p_{i+1}, \dots, p_j$ 中<strong>第二小</strong>的数。</p>
+
+<p>有 $q$ 次询问，每次给出两个整数 $l, r$。你需要求出：</p>
+
+<div class="math-display">
+$$
+\sum_{l \le i \lt j \le r} \text{sec}(i, j)
+$$
+</div>
+
+<p>即完全包含于区间 $[l, r]$、长度至少为 $2$ 的所有连续子区间的次小值之和。</p>
+
+<p>当 $l = r$ 时，答案为 $0$。</p>
+
+<h1>Input</h1>
+
+<p>从文件 <code>second.in</code> 中读入数据。</p>
+
+<p>第一行两个整数 $c, T$，分别表示测试点编号与测试数据组数。所有样例满足 $c = 0$。</p>
+
+<p>对于每组测试数据：</p>
+<ul>
+  <li>第一行两个整数 $n, q$，分别表示排列长度和询问数；</li>
+  <li>第二行 $n$ 个整数 $p_1, p_2, \dots, p_n$；</li>
+  <li>接下来 $q$ 行，每行两个整数 $l, r$，表示一次询问。</li>
+</ul>
+
+<h1>Output</h1>
+
+<p>输出到文件 <code>second.out</code> 中。</p>
+
+<p>对于每次询问，输出一行一个整数，表示对应的次小值之和。按测试数据及询问在输入中的顺序输出。</p>
+
+<h1>Sample Input 1</h1>
+
+<pre><code class="language-text">0 1
+4 2
+3 1 4 2
+1 4
+3 3
+</code></pre>
+
+<h1>Sample Output 1</h1>
+
+<pre><code class="language-text">18
+0
+</code></pre>
+
+<p>对于第一次询问（$l=1, r=4$），三个长度为 $2$ 的子区间的次小值分别为 $3, 4, 4$，两个长度为 $3$ 的子区间的次小值分别为 $3, 2$，整个区间的次小值为 $2$，总和为 $3+4+4+3+2+2 = 18$。</p>
+
+<h1>Constraints</h1>
+
+<p>对于所有测试数据，保证：</p>
+<ul>
+  <li>$1 \le T \le 5$；</li>
+  <li>$1 \le n, q \le 2 \times 10^5$；</li>
+  <li>$p$ 是一个 $1$ 到 $n$ 的排列；</li>
+  <li>每次询问均满足 $1 \le l \le r \le n$。</li>
+</ul>
+
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr>
+      <th>测试点编号</th>
+      <th>$n \le$</th>
+      <th>$q \le$</th>
+      <th>$r - l + 1 \le$</th>
+      <th>特殊性质</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>$1 \sim 3$</td>
+      <td>$500$</td>
+      <td>$500$</td>
+      <td>$n$</td>
+      <td>无</td>
+    </tr>
+    <tr>
+      <td>$4 \sim 6$</td>
+      <td>$5000$</td>
+      <td>$5000$</td>
+      <td>$n$</td>
+      <td>无</td>
+    </tr>
+    <tr>
+      <td>$7 \sim 8$</td>
+      <td>$2 \times 10^5$</td>
+      <td>$1$</td>
+      <td>$n$</td>
+      <td>无</td>
+    </tr>
+    <tr>
+      <td>$9 \sim 10$</td>
+      <td>$2 \times 10^5$</td>
+      <td>$2 \times 10^5$</td>
+      <td>$n$</td>
+      <td><strong>A</strong></td>
+    </tr>
+    <tr>
+      <td>$11 \sim 12$</td>
+      <td>$2 \times 10^5$</td>
+      <td>$2 \times 10^5$</td>
+      <td>$20$</td>
+      <td>无</td>
+    </tr>
+    <tr>
+      <td>$13 \sim 14$</td>
+      <td>$5 \times 10^4$</td>
+      <td>$5 \times 10^4$</td>
+      <td>$n$</td>
+      <td>无</td>
+    </tr>
+    <tr>
+      <td>$15 \sim 20$</td>
+      <td>$2 \times 10^5$</td>
+      <td>$2 \times 10^5$</td>
+      <td>$n$</td>
+      <td>无</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<p><strong>特殊性质 A</strong>：对所有 $1 \le i \le n$，均有 $p_i = i$。</p>
+
+<p><em>（注：样例 2、3、4 见选手目录下的对应文件，分别满足测试点 4~6、9~10、15~20 的限制。）</em></p>
+
+</body>
+</html>
