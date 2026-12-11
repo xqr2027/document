@@ -203,9 +203,10 @@ $$
 <p>又因为 $w_i=[H\lt a_i]+[H\lt b_i]$ 是一个非常适合用扫描线维护的东西，故把所有 $a_i,b_i$ 按值从小到大排序，最后相当于 $\mathcal O(n)$ 次单点修改，线段树维护即可。</p>
 
 <details>
-<summary>代码（点击展开）</summary>
+<summary>代码</summary>
 
-<pre><code class="language-cpp">#include&lt;bits/stdc++.h&gt;
+<pre><code class="language-cpp">
+#include&lt;bits/stdc++.h&gt;
 using namespace std;
 #define int long long
 template&lt;uint32_t mod&gt;
