@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>群论入门</title>
+
+<style>
+  :root {
+    --bg: #ffffff;
+    --text: #222222;
+    --muted: #666666;
+    --border: #e5e5e5;
+    --code-bg: #f6f8fa;
+    --quote-bg: #f8f9fa;
+    --accent: #0969da;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0 auto;
+    max-width: 860px;
+    padding: 32px 20px 64px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+                 "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.75;
+    color: var(--text);
+    background: var(--bg);
+  }
+
+  h1 {
+    font-size: 1.55em;
+    margin: 2em 0 0.6em;
+    padding-bottom: 0.3em;
+    border-bottom: 1px solid var(--border);
+  }
+  h1:first-child { margin-top: 0; }
+
+  h2 { font-size: 1.2em; margin: 1.6em 0 0.5em; }
+  h3 { font-size: 1.05em; margin: 1.4em 0 0.4em; color: var(--muted); }
+
+  p { margin: 0.85em 0; }
+
+  ol, ul { padding-left: 1.6em; }
+  li { margin: 0.35em 0; }
+
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 2em 0;
+  }
+
+  blockquote {
+    margin: 1em 0;
+    padding: 0.6em 1em;
+    background: var(--quote-bg);
+    border-left: 4px solid var(--accent);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0.5em 0; }
+
+  code {
+    font-family: "JetBrains Mono", "Fira Code", Consolas,
+                 "Courier New", monospace;
+    font-size: 0.9em;
+    background: var(--code-bg);
+    padding: 0.15em 0.35em;
+    border-radius: 4px;
+  }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    overflow: auto;
+    max-height: 75vh;
+    line-height: 1.55;
+    tab-size: 4;
+  }
+
+  pre code {
+    background: none;
+    padding: 0;
+    font-size: 0.88em;
+  }
+
+  .math-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.2em 0;
+  }
+
+  mjx-container { color: inherit; }
+
+  details {
+    margin: 1.2em 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0 16px;
+  }
+  details[open] { padding-bottom: 10px; }
+
+  summary {
+    cursor: pointer;
+    padding: 10px 0;
+    font-weight: 600;
+    color: var(--accent);
+    user-select: none;
+  }
+  summary:hover { text-decoration: underline; }
+
+  @media (max-width: 600px) {
+    body { padding: 20px 14px 48px; }
+    h1   { font-size: 1.3em; }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117;
+      --text: #c9d1d9;
+      --muted: #8b949e;
+      --border: #30363d;
+      --code-bg: #161b22;
+      --quote-bg: #161b22;
+      --accent: #58a6ff;
+    }
+  }
+</style>
+
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath:  [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$'], ['\\[', '\\]']]
+    },
+    options: {
+      skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+    }
+  };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+
+<body>
+
+<h1>群</h1>
+
+<p><strong>免责声明：</strong>在不引起歧义时，本文可能会将 $g\cdot h$ 写作 $gh$，也可能会将群 $(G,\cdot)$ 写作群 $G$。</p>
+
+<h2>定义</h2>
+
+<p>设 $G$ 是非空集合，其上有二元运算 $\cdot$，如果它们满足以下性质，则称 $(G,\cdot)$ 是一个 <strong>群</strong>（group）：</p>
+
+<ul>
+  <li>$\forall a,b\in G$，$a\cdot b\in G$（封闭性）</li>
+  <li>$\forall a,b,c\in G$，$a\cdot (b\cdot c)=(a\cdot b)\cdot c$（结合律）</li>
+  <li>$\exists\, e\in G$，$\forall g\in G$，$g\cdot e=e\cdot g=g$（单位元）</li>
+  <li>$\forall g\in G$，$\exists\, g^{-1} \in G$，$g\cdot g^{-1}=g^{-1}\cdot g=e$（逆元）</li>
+</ul>
+
+<h2>基本性质</h2>
+
+<p><strong>一、单位元唯一。</strong></p>
+
+<details>
+<summary>证明</summary>
+<p><strong>证明：</strong>假设单位元不唯一，任取两个单位元 $e_1,e_2$，则 $e_1=e_1\cdot e_2=e_2$，矛盾。</p>
+</details>
+
+<p><strong>二、逆元唯一。</strong></p>
+
+<details>
+<summary>证明</summary>
+<p><strong>证明：</strong>假设 $g$ 的逆元不唯一，任取两个 $g$ 的逆元 $g_1,g_2$，则 $g_1=g_1\cdot e=g_1\cdot(g\cdot g_2)=(g_1\cdot g)\cdot g_2=e\cdot g_2=g_2$，矛盾。</p>
+</details>
+
+<p><strong>三、消去律成立。</strong></p>
+
+<ol>
+  <li>左消去律：$a\cdot b=a\cdot c\implies b=c$</li>
+  <li>右消去律：$b\cdot a=c\cdot a\implies b=c$</li>
+</ol>
+
+<details>
+<summary>证明</summary>
+<p><strong>证明（只证左消去律）：</strong></p>
+<div class="math-display">
+$$
+\begin{aligned}
+a\cdot b&amp;=a\cdot c\\
+a^{-1}\cdot (a\cdot b)&amp;=a^{-1}\cdot (a\cdot c)\\
+(a^{-1}\cdot a)\cdot b&amp;=(a^{-1}\cdot a)\cdot c\\
+e\cdot b&amp;=e\cdot c\\
+\implies b&amp;=c
+\end{aligned}
+$$
+</div>
+</details>
+
+<hr>
+
+<h1>子群</h1>
+
+<h2>定义</h2>
+
+<p>已知群 $(G,\cdot)$，若 $H\subseteq G,\ H\neq\varnothing$ 且 $H$ 对于运算 $\cdot$ 成群，则称 $H$ 为 $G$ 的子群，记为 $H\leq G$。</p>
+
+<p><strong>例：</strong>$G=\mathbb{Z}_6$（模 $6$ 加法群），则 $H=\{0,2,4\}\leq G$。</p>
+
+<hr>
+
+<h1>陪集</h1>
+
+<h2>定义</h2>
+
+<p>已知群 $(G,\cdot)$，$H\leq G,a\in G$，则 $a\cdot H$ 与 $H\cdot a$ 分别称为 $H$ 的 <strong>左陪集</strong> 与 <strong>右陪集</strong>。</p>
+
+<p><strong>例 1：</strong>$G=\mathbb{Z}_6$，$H=\{0,2,4\}\leq G,a=1$，则 $Ha=\{1,3,5\}$ 是 $H$ 的右陪集。</p>
+
+<p><strong>例 2：</strong>$G=\mathbb{Z}_6$，$H=\{0,2,4\}\leq G,a=1$，则 $aH=\{1,3,5\}$ 是 $H$ 的左陪集。</p>
+
+<h2>陪集性质</h2>
+
+<p><strong>一、两个陪集相等的充要条件：</strong></p>
+
+<div class="math-display">
+$$
+aH=bH\iff a^{-1}b\in H\\
+Ha=Hb\iff ab^{-1}\in H
+$$
+</div>
+
+<p><strong>例：</strong>$a=1$，$b=3$，$G=\mathbb{Z}_6$，$H=\{0,2,4\}$，$a^{-1}b=2\in H$，有 $aH=\{1,3,5\}$，$bH=\{3,5,1\}$，故 $aH=bH$。</p>
+
+<details>
+<summary>证明</summary>
+<p><strong>证明（只证第一条）：</strong></p>
+
+<p><strong>充分性：</strong>假设 $h=a^{-1}b\in H$，证明 $aH= bH$。</p>
+
+<p>任取 $x\in aH$，则 $\exists h_1\in H$ 使 $x=ah_1$。</p>
+
+<p>由 $h=a^{-1}b$ 得 $a=bh^{-1}$，代入上式得 $x=bh^{-1}h_1$。</p>
+
+<p>因为 $h^{-1},h_1\in H$，所以 $h^{-1}h_1\in H$，所以 $x=bh^{-1}h_1\in bH$。</p>
+
+<p>所以 $aH\subseteq bH$。</p>
+
+<p>同理可证 $bH\subseteq aH$，所以 $aH=bH$。</p>
+
+<p><strong>必要性：</strong>已知 $aH=bH$，证明 $a^{-1}b\in H$。</p>
+
+<p>因为 $e\in H$，所以 $a=a\cdot e\in aH$。</p>
+
+<p>又 $aH=bH$，所以 $a\in bH$。</p>
+
+<p>所以 $\exists h\in H,a=bh\iff h^{-1}=a^{-1}b$。</p>
+
+<p>因为 $h^{-1}\in H$，所以 $a^{-1}b\in H$。</p>
+
+<p>综上，$aH=bH\iff a^{-1}b\in H$。</p>
+</details>
+
+<p><strong>二、$H$ 的陪集大小均为 $|H|$</strong></p>
+
+<details>
+<summary>证明</summary>
+<p><strong>证明：</strong>对于陪集 $H$，构造映射 $f:H\to aH,f(h)=ah$，</p>
+<ul>
+  <li>单射：$ah_1=ah_2\iff h_1=h_2$；</li>
+  <li>满射：$\forall x\in aH,a^{-1}x\in H$，故 $f$ 为双射。</li>
+</ul>
+<p>故 $f$ 为 $H\to aH$ 的双射，故 $|aH|=|H|$。</p>
+</details>
+
+<p><strong>三、$\forall a,b\in G,H\leq G$，有 $aH=bH$ 或 $aH\cap bH=\varnothing$</strong></p>
+
+<details>
+<summary>证明</summary>
+<p><strong>证明：</strong>假设 $x\in aH\cap bH$，则 $\exists h_1\in H,h_2\in H$，使 $ah_1=bh_2=x$。</p>
+<p>所以 $a^{-1}b=h_1h_2^{-1}\in H$，由陪集相等的充要条件，$aH=bH$。</p>
+</details>
+
+<hr>
+
+<h1>Lagrange 定理</h1>
+
+<p><strong>内容：</strong>设 $(G,\cdot)$ 是一个有限群，$H\leq G$ 是 $G$ 的一个子群，则有</p>
+
+<div class="math-display">
+$$
+|G|=|H|\cdot[G:H]
+$$
+</div>
+
+<p>$[G:H]$ 表示 $G$ 中 $H$ 的不同左陪集（或右陪集）的个数。</p>
+
+<p><strong>例：</strong>$G=\mathbb{Z}_6,H=\{0,2,4\}$，$H$ 的不同陪集只有 $\{0,2,4\}$ 和 $\{1,3,5\}$，所以 $[G:H]=2$，$|H|\cdot [G:H]=3\times 2=6=|G|$。</p>
+
+<details>
+<summary>证明</summary>
+<p><strong>证明：</strong>令 $r=[G:H]$，$a_1H,a_2H,\cdots,a_rH$ 为 $H$ 的所有不相同的左陪集。</p>
+<p>任取 $g\in G$，因为 $g=g\cdot e\in gH(e\in H)$，所以 $g$ 在以 $g$ 为代表的陪集中。</p>
+<p>故 $G=a_1H\cup a_2H\cup\cdots\cup a_rH$。</p>
+<p>又当 $1\leq i,j\leq r$ 且 $i\neq j$ 时 $a_iH\cap a_jH=\varnothing$，所以 $|G|=|H|\cdot r=[G:H]\cdot|H|$。</p>
+</details>
+
+<hr>
+
+<h1>群的同构</h1>
+
+<p><strong>定义：</strong>设群 $(G,\cdot)$ 和 $(H,\times)$，若存在双射 $f:G\mapsto H$ 使 $\forall a,b\in G$ 都有</p>
+
+<div class="math-display">
+$$
+f(a\cdot b)=f(a)\times f(b)
+$$
+</div>
+
+<p>成立，则称 $f$ 是 $G$ 到 $H$ 的一个同构映射，并称 $G$ 与 $H$ 同构。</p>
+
+<p><strong>例：</strong>$G=(\mathbb{R}_+,\times),H=(\mathbb{R},+)$ 构造映射 $f:x\mapsto \lg x$，不难发现有 $f(u\times v)=f(u)+f(v)$ 恒成立，且</p>
+
+<ul>
+  <li>单射：若 $\lg u=\lg v$，则 $u=v$（单调性显然）。</li>
+  <li>满射：对于任意 $y\in H$，取 $x=10^y$ 使 $y=\lg x$。</li>
+</ul>
+
+<p>故 $f$ 是双射，$G$ 同构于 $H$。</p>
+
+<hr>
+
+<h1>置换，置换群，对称群</h1>
+
+<h2>置换</h2>
+
+<p><strong>定义：</strong>设非空集合 $X$，从 $X$ 到 $X$ 的一个<strong>双射</strong> $\sigma:X\to X$ 叫做 $X$ 上的一个置换。</p>
+
+<p><strong>表示方式：</strong></p>
+
+<ul>
+  <li>两行表示法：
+    <div class="math-display">
+    $$
+    \sigma=
+    \begin{pmatrix}
+    1 &amp; 2 &amp; 3\\
+    2 &amp; 1 &amp; 3\\
+    \end{pmatrix}
+    $$
+    </div>
+  </li>
+  <li>一行表示法：
+    <div class="math-display">
+    $$
+    \sigma=(2,1,3)
+    $$
+    </div>
+  </li>
+  <li>循环表示法：（此时 $3$ 为不动点，可省略不写）
+    <div class="math-display">
+    $$
+    \sigma=(1\ 2)
+    $$
+    </div>
+    表示 $1\mapsto2,2\mapsto1,3\mapsto3$。
+  </li>
+</ul>
+
+<h2>对称群</h2>
+
+<p><strong>定义：</strong>记 $S$ 为集合 $X$ 上所有置换构成的集合，则不难验证 $S$ 对于映射复合成群，称为 $X$ 上的<strong>对称群</strong>。若 $X$ 大小为 $n$，则称为 $n$ 次对称群，记为 $S_n$。</p>
+
+<p><strong>例：</strong>$S_3=\{e,(12),(13),(23),(123),(132)\}$</p>
+
+<h2>置换群</h2>
+
+<p><strong>定义：</strong>对称群 $S_n$ 的任意一个子群都叫做一个置换群。</p>
+
+<p><strong>例：</strong>$H=\{e,(12)\}$ 满足 $H\leq S_3$ 且 $H$ 是群，故 $H$ 是置换群。</p>
+
+<h2>变换群</h2>
+
+<p><strong>定义：</strong>令 $X$ 上的对称群为 $\text{Sym}(X)$，则 $A$ 的任何一个子群均叫做 $X$ 上的变换群。</p>
+
+<hr>
+
+<h1>Cayley 定理</h1>
+
+<p><strong>内容：</strong>任何一个群同构于一个变换群，任何一个有限群同构于一个置换群。</p>
+
+<details>
+<summary>证明</summary>
+<p><strong>证明：</strong>对于任意 $g\in G$，定义映射 $\lambda_g$ 如下：</p>
+
+<div class="math-display">
+$$
+\lambda_g:G\to G,\lambda_g(x)=g\cdot x
+$$
+</div>
+
+<p>易证 $\lambda_g$ 是可逆变换（$\lambda^{-1}_g(x)=g^{-1}\cdot x$），下证 $\lambda_g$ 是双射：</p>
+
+<ul>
+  <li>单射：若 $g\cdot x=g\cdot y$，由消去律得 $x=y$，单射得证；</li>
+  <li>满射：任取 $y\in G$，存在 $x=g^{-1}\cdot y\in G$ 使 $y=g\cdot x$，满射得证；</li>
+</ul>
+
+<p>故 $\lambda_g$ 是双射，且是 $G$ 上的一个置换。</p>
+
+<p>故 $\widetilde{G}=\{\lambda_g\mid g\in G\}\subseteq \text{Sym}(G)$。</p>
+
+<p>下证 $\widetilde{G}$ 是置换群。</p>
+
+<ul>
+  <li>封闭性：$(\lambda_a\circ\lambda_b)(x)=\lambda_a(\lambda_b(x))=a\cdot b\cdot x=(a\cdot b)\cdot x=\lambda_{ab}(x)$，故 $\lambda_a\circ\lambda_b=\lambda_{ab}\in\widetilde{G}$；</li>
+  <li>结合律：映射复合天然满足结合律；</li>
+  <li>单位元：$\lambda_e(x)=e\cdot x=x$ 对于 $\forall x\in G$ 均成立；</li>
+  <li>逆元：$\lambda_g\circ\lambda_{g^{-1}}=\lambda_e=\lambda_{g^{-1}}\circ\lambda_g$ 恒成立；</li>
+</ul>
+
+<p>故 $\widetilde{G}\leq\text{Sym}(G)$。</p>
+
+<p>令映射 $\varphi:G\mapsto\widetilde{G},\varphi(g)=\lambda_g$</p>
+
+<ul>
+  <li>单射：$\varphi(a)=\varphi(b)\iff\lambda_a=\lambda_b\iff\lambda_a(e)=\lambda_b(e)\iff a\cdot e=b\cdot e\iff a=b$</li>
+  <li>满射：由 $\widetilde{G}$ 定义显然。</li>
+</ul>
+
+<p>故 $\varphi$ 是 $G\mapsto\widetilde{G}$ 的双射，且对于 $\forall a,b\in G$，有</p>
+
+<div class="math-display">
+$$
+\varphi(a\cdot b)=\lambda_{ab}=\lambda_a\circ\lambda_b=\varphi(a)\circ\varphi(b)
+$$
+</div>
+
+<p>即 $G$ 和 $\widetilde{G}$ 同构。</p>
+
+<p>当 $G$ 有限时，$\widetilde{G}$ 是 $G$ 上的置换群，证毕。</p>
+</details>
+
+<hr>
+
+<h1>交错群</h1>
+
+<h2>前置知识</h2>
+
+<ul>
+  <li>对换：长度为 $2$ 的置换，如 $(1\ 2)$</li>
+  <li>基本事实：一个置换可分解为若干对换的乘积，<strong>虽然分解方式不唯一，但对换个数的奇偶性不变</strong>。</li>
+</ul>
+
+<details>
+<summary>证明</summary>
+<p>设置换 $\sigma=(\sigma(1),\sigma(2),\cdots,\sigma(n))$，$I(\sigma)$ 为 $\sigma$ 中逆序对的数量。<strong>$I(\sigma)$ 与如何被分解为对换无关</strong>。</p>
+
+<p><strong>一，证明"相邻对换"改变逆序数的奇偶性</strong></p>
+
+<p>设原序列 $\cdots x,y\cdots$（$x,y$ 相邻且不相等），交换 $x,y$ 后变为 $\cdots y,x\cdots$，对于其余位置上的数，<strong>与 $x,y$ 的相对位置不变</strong>，改变答案的数对只有 $x,y$ 这一对，所以分类讨论 $x,y$ 的相对大小：</p>
+
+<ul>
+  <li>$x&gt;y$，交换后 $x&lt;y$，答案减少 $1$，奇偶性翻转；</li>
+  <li>$x&lt;y$，交换后 $x&gt;y$，答案增加 $1$，奇偶性翻转；</li>
+</ul>
+
+<p>$\implies$ 相邻对换<strong>一定</strong>会翻转 $I(\sigma)$ 的奇偶性。</p>
+
+<p><strong>二，证明"所有对换"改变逆序数的奇偶性</strong></p>
+
+<p>对于所有对换 $(x\ y)$，（交换位置 $x,y$，假设 $x&lt;y$），可以通过下面方式完成：</p>
+
+<ul>
+  <li>先通过 $y-x$ 次相邻对换，将位于位置 $y$ 的元素一步步向左移动到位置 $x$（期间位置 $x$ 的元素被挤到右边）；</li>
+  <li>再通过 $y-x-1$ 次相邻对换，将此时位于位置 $x+1$ 的原位置 $x$ 的元素向右移动到位置 $y$。</li>
+</ul>
+
+<p>共 $2(y-x)-1$ 次操作。所以<strong>任意对换</strong>均可表示为奇数个对换的复合，<strong>必定</strong>改变 $I(\sigma)$ 的奇偶性。</p>
+
+<p><strong>三、证明原命题</strong></p>
+
+<p>对于一个置换 $\sigma$，任取其的两种不同的分解方式：</p>
+
+<div class="math-display">
+$$
+\sigma=u_1\circ u_2\cdots\circ u_n=v_1\circ v_2\cdots\circ v_m
+$$
+</div>
+
+<p>其中 $u_i,v_j$ 均是对换。则</p>
+<ul>
+  <li>从 $u$ 看 $I(\sigma)$ 从 $0$ 开始翻转了 $n$ 次，$I(\sigma)$ 的奇偶性与 $n$ 的奇偶性相同；</li>
+  <li>从 $v$ 看 $I(\sigma)$ 从 $0$ 开始翻转了 $m$ 次，$I(\sigma)$ 的奇偶性与 $m$ 的奇偶性相同。</li>
+</ul>
+<p>故 $n$ 和 $m$ 的奇偶性相同。</p>
+</details>
+
+<h2>定义 $A_n$</h2>
+
+<p>由基本事实，一个置换可分解为若干对换的乘积，虽然分解方式不唯一，但对换个数的奇偶性不变。</p>
+
+<p>于是我们可以把置换分为两类：</p>
+
+<ul>
+  <li>奇置换：可分解为奇数个对换的置换；</li>
+  <li>偶置换：可分解为偶数个对换的置换；</li>
+</ul>
+
+<p>定义 $A_n=\{\sigma\mid\sigma\in S_n\land\sigma\text{ 是偶置换}\}$ 即 $S_n$ 中所有偶置换构成的集合。</p>
+
+<p>下面验证 $A_n\leq S_n$。</p>
+
+<ul>
+  <li>封闭性：两个偶置换相乘，对换次数相加：偶数 + 偶数 = 偶数，所以乘积仍是偶置换。</li>
+  <li>结合律：映射复合天然满足结合律；</li>
+  <li>单位元：恒等置换 $\text{id}$ 可分解为 $0$ 个对换的积，故 $\text{id}\in A_n$；</li>
+  <li>逆元：把置换分解后的对换全部反转，便可得到原置换的逆。</li>
+</ul>
+
+<p>故 $A_n\leq S_n$。</p>
+
+<h2>$A_n$ 的阶</h2>
+
+<p>取置换 $\tau=(1\ 2)$，则 $\tau A_n=\{\tau\sigma\mid\sigma\in A_n\}$。</p>
+
+<p>因为 $A_n$ 是 $S_n$ 中所有偶置换构成的集合，且 $\tau$ 是奇置换，所以 $\tau A_n$ 是 $S_n$ 中所有奇置换构成的集合。故 $A_n$ 和 $\tau A_n$ 构成 $S_n$ 的一个划分。</p>
+
+<p>故 $[S_n:A_n]=2$，由 Lagrange 定理，$|A_n|=\dfrac {|S_n|}{2}=\dfrac {n!}{2}$。</p>
+
+<hr>
+
+<h1>正规子群和商群</h1>
+
+<h2>正规子群</h2>
+
+<h3>定义</h3>
+
+<p>设 $H\leq G$，若对于任意 $g\in G$，有 $gH=Hg$，则称 $H$ 是 $G$ 的<strong>正规子群</strong>，记为 $H\trianglelefteq G$。</p>
+
+<h3>性质</h3>
+
+<p>设 $H\leq G$，则以下命题等价：</p>
+<ul>
+  <li>$(1)$：$\forall g\in G$，有 $gH=Hg$；</li>
+  <li>$(2)$：$\forall g\in G$，$\forall h\in H$，有 $ghg^{-1}\in H$；</li>
+  <li>$(3)$：$\forall g\in G$，有 $gHg^{-1}\subseteq H$；</li>
+  <li>$(4)$：$\forall g\in G$，有 $gHg^{-1}=H$；</li>
+</ul>
+
+<details>
+<summary>证明</summary>
+<p><strong>证明：</strong></p>
+<ul>
+  <li>$(1)\implies(2)$：$\forall g\in G$，$\forall h\in H$，有 $gh\in gH\Rightarrow gh\in Hg\Rightarrow\exists h'\in H,gh=h'g\Rightarrow ghg^{-1}=h'\in H$；</li>
+  <li>$(2)\implies(3)$：显然；</li>
+  <li>$(3)\implies(4)$：$\forall g\in G$，有 $gHg^{-1}\subseteq H$ 所以 $g^{-1}Hg\subseteq H$ 所以 $\forall h\in H,\exists h'\in H,g^{-1}hg=h'$ 所以 $h=gh'g^{-1}\in gHg^{-1}$ 即 $H\subseteq gHg^{-1}$ 所以 $gHg^{-1}=H$；</li>
+  <li>$(4)\implies(1)$：$gHg^{-1}=H$ $\Rightarrow$ $gH=Hg$</li>
+</ul>
+</details>
+
+<p><strong>例：</strong>$A_n\trianglelefteq S_n$。</p>
+
+<p><strong>证：</strong>任取 $\sigma\in S_n$，分类讨论：</p>
+<ul>
+  <li>$\sigma$ 是奇置换，则 $\sigma A_n=A_n\sigma$ 为奇置换构成的集合；</li>
+  <li>$\sigma$ 是偶置换，则 $\sigma A_n=A_n\sigma$ 为偶置换构成的集合；</li>
+</ul>
+<p>故有 $A_n\trianglelefteq S_n$。</p>
+
+<h2>商群</h2>
+
+<h3>定义</h3>
+
+<p>设 $H\trianglelefteq G$，由定义，$\forall g\in G,gH=Hg$，所以 $\{gH\mid g\in G\}=\{Hg\mid g\in G\}$ 称为 $G$ 关于 $H$ 的陪集集合，记为 $G/H$。</p>
+
+<p>在 $G/H$ 上定义乘法</p>
+
+<div class="math-display">
+$$
+\forall a,b\in G,(aH)\cdot (bH)=(ab)H
+$$
+</div>
+
+<p><strong>良定义：</strong>若 $a,a',b,b'\in G$ 且 $aH=a'H,bH=b'H$，由陪集相等判定定理，$a^{-1}a',b^{-1}b'\in H$。</p>
+
+<p>现要证 $abH=a'b'H$，即证 $(ab)^{-1}a'b'\in H$，即 $b^{-1}a^{-1}a'b'\in H$。</p>
+
+<p>令 $n_1=a^{-1}a'\in H$，$n_2=b^{-1}b'\in H$，则原式</p>
+
+<div class="math-display">
+$$
+\begin{aligned}
+b^{-1}a^{-1}a'b'=b^{-1}n_1b'&amp;=b^{-1}n_1\cdot e\cdot b'\\
+&amp;=b^{-1}n_1\cdot(bb^{-1})\cdot b'\\
+&amp;=(b^{-1}n_1b)b^{-1}\cdot b'\\
+&amp;=(b^{-1}n_1b)n_2\\
+\end{aligned}
+$$
+</div>
+
+<p>因为 $H\trianglelefteq G$，所以 $b^{-1}n_1b\in H$，令 $n_3=b^{-1}n_1b$，所以 $(b^{-1}n_1b)n_2=n_3\cdot n_2\in H$</p>
+
+<p>所以 $abH=a'b'H$，良定义得证。</p>
+
+<ul>
+  <li>封闭性：定义显然；</li>
+  <li>结合律：$((aH)(bH))(cH)=(abH)(cH)=abcH=(aH)(bcH)=(aH)((bH)(cH))$</li>
+  <li>单位元：$(aH)(eH)=aH=(eH)(aH)$</li>
+  <li>逆元：$(aH)(a^{-1}H)=eH=(a^{-1}H)(aH)$</li>
+</ul>
+
+<p>故 $G/H$ 关于子集乘法成群，称为 $G$ 关于 $H$ 的商群。</p>
+
+<hr>
+
+<h1>群的同态</h1>
+
+<h2>定义</h2>
+
+<p>设群 $(G,\cdot)$ 和 $(H,\times)$，若存在映射 $f:G\mapsto H$ 使 $\forall a,b\in G$ 都有</p>
+
+<div class="math-display">
+$$
+f(a\cdot b)=f(a)\times f(b)
+$$
+</div>
+
+<p>成立，则称 $f$ 是 $G$ 到 $H$ 的一个同态映射。</p>
+
+<p>若 $f$ 是单射，则称 $f$ 是单同态，若 $f$ 是满射，则称 $f$ 是满同态。</p>
+
+<p><strong>例：</strong>$G=(\mathbb{R},+),H=(\{a\mid a\in\mathbb{C},|a|=1\},\times)$，令 $f:G\mapsto H,f(x)=\text{e}^{\text{i} x}$</p>
+
+<p>显然 $f$ 是满射而非单射。</p>
+
+<hr>
+
+<h1>群作用</h1>
+
+<h2>定义</h2>
+
+<p>设 $G$ 是一个群，$X$ 是一个非空集合，若一个映射 $f$</p>
+
+<div class="math-display">
+$$
+G\times X\longmapsto X\\
+(g,x)\longmapsto g\cdot x
+$$
+</div>
+
+<p>满足：</p>
+
+<ul>
+  <li>$e\cdot x=x$</li>
+  <li>$(g_1\cdot g_2)\cdot x=g_1\cdot (g_2\cdot x)$</li>
+</ul>
+
+<p>则称 $G$ 在 $X$ 上有（左）作用。</p>
+
+<p><strong>例：</strong>$G=\mathbb{Z}_6,X=\mathbb{Z}_6$</p>
+
+<ul>
+  <li>单位元：$0+x=x$</li>
+  <li>结合律：$(g_1+g_2)+x=g_1+(g_2+x)$</li>
+</ul>
+
+<p>$\implies$ 是群作用。</p>
+
+<h2>轨道</h2>
+
+<p><strong>定义：</strong>固定 $x\in X$，$G$ 作用于 $X$ 上，则称集合</p>
+
+<div class="math-display">
+$$
+\text{Orb}(x)=\{g\cdot x\mid g\in G\}
+$$
+</div>
+
+<p>为 $x$ 的 <strong>轨道</strong>。</p>
+
+<p><strong>例：</strong>$G=\mathbb{Z}_6$，令 $G=\mathbb{Z}_6$ <strong>通过模 $6$ 加法</strong>作用于自身 $X=\mathbb{Z}_6$，则 $\text{Orb}(1)=\{g+1\mid g\in\mathbb{Z}_6\}=\{0,1,2,3,4,5\}$。</p>
+
+<h2>稳定子</h2>
+
+<p><strong>定义：</strong>固定 $x\in X$，$G$ 作用于 $X$ 上，则称集合</p>
+
+<div class="math-display">
+$$
+\text{Stab}(x)=\{g\mid g\cdot x=x,g\in G\}
+$$
+</div>
+
+<p>为 $x$ 的 <strong>稳定子</strong>。</p>
+
+<p><strong>例：</strong>$G=S_3$ 自然作用于 $X=\{1,2,3\}$。</p>
+
+<ul>
+  <li>$\text{Stab}(1)=\{e,(2\ 3)\}$</li>
+  <li>$\text{Stab}(2)=\{e,(1\ 3)\}$</li>
+  <li>$\text{Stab}(3)=\{e,(1\ 2)\}$</li>
+</ul>
+
+<h2>轨道-稳定子定理</h2>
+
+<p><strong>内容：</strong>若 $G$ 是有限群，则对任意 $x\in X$，有</p>
+
+<div class="math-display">
+$$
+|G|=|\text{Orb}(x)|\cdot|\text{Stab}(x)|
+$$
+</div>
+
+<p><strong>例：</strong>$G=\mathbb{Z}_6,x=1$，$\text{Orb}(1)=\{0,1,2,3,4,5\},\text{Stab}(1)=\{0\}$，</p>
+
+<div class="math-display">
+$$
+|G|=|\text{Orb}(1)|\cdot |\text{Stab}(1)|=6\times 1 =6
+$$
+</div>
+
+<details>
+<summary>证明</summary>
+<p><strong>证明：</strong>固定 $x\in X$，$H=\text{Stab}(x)$，只需证 $[G:H]=|\text{Orb}(x)|$ 即可。</p>
+
+<p>构造映射</p>
+<div class="math-display">
+$$
+\varphi:G/H\longmapsto\text{Orb}(x),\varphi(gH)=g\cdot x
+$$
+</div>
+
+<p>$G/H$ 代表 $H$ 的左右不同的左陪集构成的集合，即 $G/H=\{gH\mid g\in G\}$。</p>
+
+<p><strong>一、证明 $\varphi$ 是良定义的（一个左陪集对应唯一的值）</strong></p>
+
+<p>设 $g_1H=g_2H$ 是同一个左陪集的不同表示，则由陪集相等的充要条件得 $g_1^{-1}g_2\in H$。</p>
+
+<p>因为 $H=\text{Stab}(x)=\{g\mid g\cdot x=x,g\in G\}$，所以 $g_1^{-1}g_2\cdot x=x$。</p>
+
+<p>用 $g_1$ 左作用于等式两边，得</p>
+
+<div class="math-display">
+$$
+\begin{aligned}
+g_1\cdot x=g_1\cdot(g_1^{-1}g_2\cdot x)=(g_1\cdot g_1^{-1})\cdot g_2\cdot x=e\cdot g_2\cdot x=g_2\cdot x\\
+\end{aligned}
+$$
+</div>
+
+<p>也就是 $\varphi(g_1H)=\varphi(g_2H)$，即<strong>同一个陪集所对应的值唯一</strong>。</p>
+
+<p><strong>二、证明 $\varphi$ 是满射</strong></p>
+
+<p>任取 $a\in \text{Orb}(x)$，由轨道定义，$\exists g\in G$，使 $a=g\cdot x$，即 $a=\varphi(gH)$，满射得证。</p>
+
+<p><strong>三、证明 $\varphi$ 是单射</strong></p>
+
+<p>若 $\varphi(g_1H)=\varphi(g_2H)$，则 $g_1\cdot x=g_2\cdot x$，即 $g_2^{-1}g_1\cdot x=x$。</p>
+
+<p>由 $\text{Stab}(x)$ 定义，$g_2^{-1}g_1\in \text{Stab}(x)=H$。</p>
+
+<p>再由陪集相等判定，$g_1H=g_2H$，单射得证。</p>
+
+<p>综合一二三得，$\varphi$ 是 $G/H$ 到 $\text{Orb}(x)$ 的双射。$\implies|G/H|=|\text{Orb}(x)|$。</p>
+
+<p>又 $[G:H]=|G/H|$，由 Lagrange 定理有 $|G|=[G:H]\cdot|H|$，可推得</p>
+
+<div class="math-display">
+$$
+\begin{aligned}
+|G|&amp;=[G:H]\cdot|H|\\
+&amp;=|G/H|\cdot|H|\\
+&amp;=|\text{Orb}(x)|\cdot |\text{Stab}(x)|
+\end{aligned}
+$$
+</div>
+
+<p>得证。</p>
+</details>
+
+<hr>
+
+<h1>Burnside 引理</h1>
+
+<p><strong>内容：</strong>设有限群 $G$ 作用在集合 $X$ 上，对于 $\forall g\in G$，记 $\text{Fix}(g)$ 为在 $g$ 作用下<strong>保持不变</strong>的<strong>元素</strong>的集合，即</p>
+
+<div class="math-display">
+$$
+\text{Fix}(g)=\{x\mid g\cdot x=x,g\in G\}
+$$
+</div>
+
+<p>则 $X$ 在 $G$ 作用下的<strong>轨道数量</strong> $N$ 为</p>
+
+<div class="math-display">
+$$
+N=\dfrac 1{|G|}\sum_{g\in G}|\text{Fix}(g)|
+$$
+</div>
+
+<p><strong>例：</strong>$G=S_3=\{e,(12),(13),(23),(132),(123)\},X=\{1,2,3\}$</p>
+
+<ul>
+  <li>$e$：固定全部 $3$ 个元素，$|\text{Fix}|=3$</li>
+  <li>$(12),(13),(23)$ 只固定 $1$ 个元素，$|\text{Fix}|=1$</li>
+  <li>$(123),(132)$ 不固定任何元素，$|\text{Fix}|=0$</li>
+</ul>
+
+<p>$\implies\displaystyle\sum|\text{Fix}(g)|=3\times 1+1\times 3+0\times 2=6$。</p>
+
+<p>所以 $N=\dfrac {\displaystyle\sum|\text{Fix}(g)|}{|G|}=\dfrac 66=1$，正好对应 $S_3$ 只有 $1$ 个轨道。</p>
+
+<hr>
+
+<p><strong>一、引理：同一个群作用下的不同轨道互不相交。</strong></p>
+
+<p>设群 $G$ 作用在集合 $X$，$\forall x,y\in X$，有 $\text{Orb}(x)=\text{Orb}(y)$ 或 $\text{Orb}(x)\cap\text{Orb}(y)=\varnothing$。</p>
+
+<details>
+<summary>证明</summary>
+<p><strong>证：</strong>假设两个轨道有交集，即存在 $z$ 使 $z\in \text{Orb}(x)$ 和 $z\in\text{Orb}(y)$ 同时成立，</p>
+
+<p>即存在 $g_1,g_2\in G$ 使 $g_1\cdot x=g_2\cdot y=z$。</p>
+
+<p>可得 $x=g_1^{-1}g_2\cdot y\in \text{Orb}(y)$。</p>
+
+<p>由定义得 $\text{Orb}(x)$ 中的<strong>所有</strong>元素均可表示成 $g\cdot x,g\in G$ 的形式。</p>
+
+<p>所以对于任意 $u=g\cdot x\in \text{Orb}(x)$，有</p>
+
+<div class="math-display">
+$$
+u=g\cdot x=g\cdot (g_1^{-1}g_2\cdot y)=(g\cdot g_1^{-1}g_2)\cdot y\in \text{Orb}(y)
+$$
+</div>
+
+<p>所以 $\text{Orb}(x)\subseteq\text{Orb}(y)$。同理可证 $\text{Orb}(y)\subseteq\text{Orb}(x)$。所以 $\text{Orb}(x)=\text{Orb}(y)$。</p>
+</details>
+
+<hr>
+
+<p><strong>二、证明 Burnside 引理</strong></p>
+
+<details>
+<summary>证明</summary>
+<p>令集合 $S=\{(g,x)\mid g\cdot x=x,g\in G,x\in X \}$，双重计数：</p>
+
+<ul>
+  <li>按 $g$ 计数：$|S|=\displaystyle\sum_{g\in G}|\text{Fix}(g)|$</li>
+  <li>按 $x$ 计数：$|S|=\displaystyle\sum_{x\in X}|\text{Stab}(x)|$</li>
+</ul>
+
+<p>所以</p>
+
+<div class="math-display">
+$$
+|S|=\sum_{g\in G}|\text{Fix}(g)|=\sum_{x\in X}|\text{Stab}(x)|
+$$
+</div>
+
+<p>由轨道稳定子定理，$|G|=|\text{Orb}(x)|\cdot|\text{Stab}(x)|$，所以</p>
+
+<div class="math-display">
+$$
+\sum_{g\in G}|\text{Fix}(g)|=\sum_{x\in X}|\text{Stab}(x)|=\sum_{x\in X}\dfrac{|G|}{|\text{Orb}(x)|}
+$$
+</div>
+
+<p>设 $N$ 为不同的轨道数，由引理，所有轨道构成集合 $X$ 的一个划分，考虑其中一个轨道 $\mathcal{O}$，有</p>
+
+<div class="math-display">
+$$
+\sum_{x\in\mathcal{O}}\dfrac {|G|}{|\mathcal{O}|}=|\mathcal{O}|\cdot \dfrac {|G|}{|\mathcal{O}|}=|G|
+$$
+</div>
+
+<p>所以一个轨道的贡献为 $|G|$，假设有 $N$ 个不同的轨道，则等式右边总贡献为 $N\cdot |G|$。代入原式，有</p>
+
+<div class="math-display">
+$$
+\sum_{g\in G}|\text{Fix}(g)|=N\cdot |G|
+$$
+</div>
+
+<p>即</p>
+
+<div class="math-display">
+$$
+N=\dfrac 1{|G|}\sum_{g\in G}|\text{Fix}(g)|
+$$
+</div>
+
+<p>这就是 Burnside 引理。</p>
+</details>
+
+</body>
+</html>
