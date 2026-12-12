@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>删空序列方案数</title>
+
+<style>
+  :root {
+    --bg: #ffffff;
+    --text: #222222;
+    --muted: #666666;
+    --border: #e5e5e5;
+    --code-bg: #f6f8fa;
+    --quote-bg: #f8f9fa;
+    --accent: #0969da;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0 auto;
+    max-width: 860px;
+    padding: 32px 20px 64px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+                 "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.75;
+    color: var(--text);
+    background: var(--bg);
+  }
+
+  h1 {
+    font-size: 1.55em;
+    margin: 2em 0 0.6em;
+    padding-bottom: 0.3em;
+    border-bottom: 1px solid var(--border);
+  }
+  h1:first-child { margin-top: 0; }
+
+  h2 { font-size: 1.2em; margin: 1.6em 0 0.5em; }
+  h3 { font-size: 1.05em; margin: 1.4em 0 0.4em; color: var(--muted); }
+
+  p { margin: 0.85em 0; }
+
+  ol, ul { padding-left: 1.6em; }
+  li { margin: 0.35em 0; }
+
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 2em 0;
+  }
+
+  code {
+    font-family: "JetBrains Mono", "Fira Code", Consolas,
+                 "Courier New", monospace;
+    font-size: 0.9em;
+    background: var(--code-bg);
+    padding: 0.15em 0.35em;
+    border-radius: 4px;
+  }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    overflow: auto;
+    max-height: 75vh;
+    line-height: 1.55;
+    tab-size: 4;
+  }
+
+  pre code {
+    background: none;
+    padding: 0;
+    font-size: 0.88em;
+  }
+
+  .math-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.2em 0;
+  }
+
+  mjx-container { color: inherit; }
+
+  details {
+    margin: 1.2em 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0 16px;
+  }
+  details[open] { padding-bottom: 10px; }
+
+  summary {
+    cursor: pointer;
+    padding: 10px 0;
+    font-weight: 600;
+    color: var(--accent);
+    user-select: none;
+  }
+  summary:hover { text-decoration: underline; }
+
+  @media (max-width: 600px) {
+    body { padding: 20px 14px 48px; }
+    h1   { font-size: 1.3em; }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117;
+      --text: #c9d1d9;
+      --muted: #8b949e;
+      --border: #30363d;
+      --code-bg: #161b22;
+      --quote-bg: #161b22;
+      --accent: #58a6ff;
+    }
+  }
+</style>
+
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath:  [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$'], ['\\[', '\\]']]
+    },
+    options: {
+      skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+    }
+  };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+
+<body>
+
+<h1>题意</h1>
+
+<p>给定一个长为 $n$ 的序列 $a$，第 $i$ 个元素的颜色为 $a_i$，每次可以删去一个颜色全部相同的子串，一个子串被删除后后面的序列会向前移动（如 $1,1,2,3,3$ 删除 $[2,2]$ 后变为 $[1,1,3,3]$），现在要求删空原序列，求有多少种不同的操作序列？答案对 $10^9+7$ 取模。</p>
+
+<p><strong>数据范围：</strong>$n\leq 50,\ a_i\leq n$。</p>
+
+<h1>题解</h1>
+
+<p>一眼区间 dp，考虑设计状态。定义 $f_{l,r,k}$ 为用恰好 $k$ 步把区间 $[l,r]$ 删空的方案数。显然有 $f_{i,i,1}=1,f_{i,i-1,0}=1$，记录 $k$ 的原因是两块互不影响的区域的操作顺序可以任意交错。</p>
+
+<p>发现还是不好转移，再定义 $g_{l,r,k}$ 在 $a_l=a_r$ 的且不动两个端点的情况下用 $k$ 步让区间 $[l,r]$ 只剩下颜色 $a_l$ 的方案数。显然有 $g_{i,i,0}=1$。</p>
+
+<p>接下来考虑转移。</p>
+
+<h2>对 $f$ 的转移</h2>
+
+<p>考虑左端点 $l$ 是被谁删掉的，定义 $p$ 为把 $a_l$ 删去那一步的右端点，枚举所有满足 $l\leq p\leq r$ 且 $a_l=a_p$ 的 $p$，它由操作序列唯一确定，可以拿来分类。把删除的过程看作三步：</p>
+
+<ol>
+  <li>清场：把 $[l,p]$ 中间的所有异色点清除掉，用 $k_1$ 步，共 $g_{l,p,k_1}$ 种方案；</li>
+  <li>删除：用 $1$ 步删除 $[l,p]$；</li>
+  <li>清理：用 $k_2$ 步删除 $[p+1,r]$，方案数 $f_{p+1,r,k_2}$。</li>
+</ol>
+
+<p>令总步数为 $k=k_1+k_2+1$，发现操作 $3$ 的操作可以自由穿插在操作 $1,2$ 中，所以在转移时还有一个系数 $\displaystyle\binom{k}{k_2}$。</p>
+
+<p>所以转移式为</p>
+
+<div class="math-display">
+$$
+f_{l,r,k}=\sum_{\substack{l\leq p\leq r\\ a_p=a_l}}\sum_{k_1+k_2=k-1}
+g_{l,p,k_1}\times f_{p+1,r,k_2}\times\binom{k}{k_2}
+$$
+</div>
+
+<h2>对 $g$ 的转移</h2>
+
+<p>记剩余未删的在区间 $[l+1,r-1]$ 中的值为 $a_l$ 的集合为 $S$，一共用了 $k$ 步，分类讨论：</p>
+
+<ul>
+  <li>$S=\varnothing$，方案数即为 $f_{l+1,r-1,k}$。</li>
+  <li>$S\neq\varnothing$，记未删的最靠左的下标为 $p$，则 $[l+1,p-1]$ 被删空，$[p,r]$ 还有剩余，方案数分别为 $f_{l+1,p-1,k_1}$ 和 $g_{p,r,k_2}$，转移方程</li>
+</ul>
+
+<p>这里两端互不相干，系数为 $\displaystyle\binom{k}{k_1}$</p>
+
+<div class="math-display">
+$$
+g_{l,r,k}=f_{l+1,r-1,k}+\sum_{\substack{l&lt;p&lt;r\\a_p=a_l}}
+\sum_{k_1+k_2=k}f_{l+1,p-1,k_1}\times g_{p,r,k_2}\times\binom{k}{k_1}
+$$
+</div>
+
+<p>答案即为 $\displaystyle\sum f_{1,n,k}$，实现即可。复杂度 $\mathcal O(n^5)$。</p>
+
+<details>
+<summary>代码（点击展开）</summary>
+
+<pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+#define int long long
+template&lt;uint32_t mod&gt;
+struct mod_int
+{
+    static_assert(mod&gt;0, "mod must be positive");
+    uint32_t a;
+    mod_int():a(0){}
+    mod_int(int64_t a):a((a%mod+mod)%mod){}
+    mod_int(uint64_t a,bool):a(a){}
+    mod_int operator-()const{return a?mod_int(mod-a,true):mod_int(0,true);}
+    mod_int operator+(const mod_int&amp; b)const
+    {
+        uint64_t c=a+b.a;
+        if(c&gt;=mod)c-=mod;
+        return mod_int(c,true);
+    }
+    mod_int operator-(const mod_int&amp; b)const
+    {
+        uint64_t c=a+mod-b.a;
+        if(c&gt;=mod)c-=mod;
+        return mod_int(c,true);
+    }
+    mod_int operator*(const mod_int&amp; b)const
+    {
+        return mod_int(1ull*a*b.a%mod,true);
+    }
+    mod_int&amp; operator+=(const mod_int&amp; b){return *this=*this+b;}
+    mod_int&amp; operator-=(const mod_int&amp; b){return *this=*this-b;}
+    mod_int&amp; operator*=(const mod_int&amp; b){return *this=*this*b;}
+    bool operator==(const mod_int&amp; b)const{return a==b.a;}
+    bool operator!=(const mod_int&amp; b)const{return a!=b.a;}
+    friend std::istream&amp; operator&gt;&gt;(std::istream&amp; in,mod_int&amp; b)
+    {
+        int64_t a;in&gt;&gt;a;
+        b=mod_int(a);
+        return in;
+    }
+    friend std::ostream&amp; operator&lt;&lt;(std::ostream&amp; out,const mod_int&amp; b)
+    {
+        return out&lt;&lt;b.a;
+    }
+    mod_int inv()
+    {
+        mod_int a=*this;
+        int b=mod-2;
+        mod_int res=1;
+        while(b)
+        {
+            if(b&amp;1)res=res*a;
+            a=a*a;
+            b&gt;&gt;=1;
+        }
+        return res;
+    }
+};
+using mint=mod_int&lt;1000000007&gt;;
+vector&lt;mint&gt;fac;
+vector&lt;mint&gt;inv;
+void init(int n)
+{
+    fac.assign(n+1,1);
+    inv.assign(n+1,1);
+    for(int i=1;i&lt;=n;++i)fac[i]=fac[i-1]*i;
+    inv[n]=fac[n].inv();
+    for(int i=n;i&gt;=1;--i)inv[i-1]=inv[i]*i;
+}
+mint binom(int n,int m)
+{
+    if(n&lt;m)return 0;
+    return fac[n]*inv[m]*inv[n-m];
+}
+mint f[100][100][100];
+mint g[100][100][100];
+signed main()
+{
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    cin&gt;&gt;n;
+    init(n);
+    vector&lt;int&gt;a(n+1);
+    for(int i=1;i&lt;=n;++i)cin&gt;&gt;a[i];
+    for(int i=1;i&lt;=n+1;++i)
+        f[i][i][1]=f[i][i-1][0]=g[i][i][0]=1;
+    for(int l=2;l&lt;=n;++l)
+        for(int i=1,j=l;j&lt;=n;++i,++j)
+            for(int k=0;k&lt;=l;++k)
+            {
+                for(int p=i;p&lt;=j;++p)
+                {
+                    if(a[p]!=a[i])continue;
+                    for(int k1=0,k2=k-1;k1&lt;=p-i;++k1,--k2)
+                        f[i][j][k]+=g[i][p][k1]*f[p+1][j][k2]*binom(k,k2);
+                }
+                if(a[i]!=a[j])continue;
+                g[i][j][k]+=f[i+1][j-1][k];
+                for(int p=i+1;p&lt;j;++p)
+                {
+                    if(a[p]!=a[i])continue;
+                    for(int k1=0,k2=k;k1&lt;=p-i;++k1,--k2)
+                        g[i][j][k]+=f[i+1][p-1][k1]*g[p][j][k2]*binom(k,k1);
+                }
+            }
+    mint ans=0;
+    for(int i=1;i&lt;=n;++i)ans+=f[1][n][i];
+    cout&lt;&lt;ans;
+}
+</code></pre>
+
+</details>
+
+</body>
+</html>
