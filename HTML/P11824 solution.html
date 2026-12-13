@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>包含 u 的独立集最大值之和</title>
+
+<style>
+  :root {
+    --bg: #ffffff;
+    --text: #222222;
+    --muted: #666666;
+    --border: #e5e5e5;
+    --code-bg: #f6f8fa;
+    --quote-bg: #f8f9fa;
+    --accent: #0969da;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0 auto;
+    max-width: 860px;
+    padding: 32px 20px 64px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+                 "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.75;
+    color: var(--text);
+    background: var(--bg);
+  }
+
+  h1 {
+    font-size: 1.55em;
+    margin: 2em 0 0.6em;
+    padding-bottom: 0.3em;
+    border-bottom: 1px solid var(--border);
+  }
+  h1:first-child { margin-top: 0; }
+
+  h2 { font-size: 1.2em; margin: 1.6em 0 0.5em; }
+  h3 { font-size: 1.05em; margin: 1.4em 0 0.4em; color: var(--muted); }
+
+  p { margin: 0.85em 0; }
+
+  ol, ul { padding-left: 1.6em; }
+  li { margin: 0.35em 0; }
+
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 2em 0;
+  }
+
+  code {
+    font-family: "JetBrains Mono", "Fira Code", Consolas,
+                 "Courier New", monospace;
+    font-size: 0.9em;
+    background: var(--code-bg);
+    padding: 0.15em 0.35em;
+    border-radius: 4px;
+  }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    overflow: auto;
+    max-height: 75vh;
+    line-height: 1.55;
+    tab-size: 4;
+  }
+
+  pre code {
+    background: none;
+    padding: 0;
+    font-size: 0.88em;
+  }
+
+  .math-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.2em 0;
+  }
+
+  mjx-container { color: inherit; }
+
+  details {
+    margin: 1.2em 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0 16px;
+  }
+  details[open] { padding-bottom: 10px; }
+
+  summary {
+    cursor: pointer;
+    padding: 10px 0;
+    font-weight: 600;
+    color: var(--accent);
+    user-select: none;
+  }
+  summary:hover { text-decoration: underline; }
+
+  @media (max-width: 600px) {
+    body { padding: 20px 14px 48px; }
+    h1   { font-size: 1.3em; }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117;
+      --text: #c9d1d9;
+      --muted: #8b949e;
+      --border: #30363d;
+      --code-bg: #161b22;
+      --quote-bg: #161b22;
+      --accent: #58a6ff;
+    }
+  }
+</style>
+
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath:  [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$'], ['\\[', '\\]']]
+    },
+    options: {
+      skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+    }
+  };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+
+<body>
+
+<h1>题意</h1>
+
+<p>给定一棵树，对于所有点 $u$ 询问所有包含 $u$ 的独立集中的最大值之和。答案对 $998244353$ 取模。</p>
+
+<p><strong>数据范围：</strong>$n\leq 3\times10^5$。</p>
+
+<hr>
+
+<h1>题解</h1>
+
+<p>先考虑单次询问怎么求，因为点权 $v_i\in[1,n]$，由容斥原理得 $\max(S)=n-\displaystyle\sum_{i=1}^{n-1}[\max(S)\leq i]$，并设最大值小于等于 $i$ 的包含 $u$ 的独立集方案数为 $T_i(u)$，所以原式可化为</p>
+
+<div class="math-display">
+$$
+\begin{aligned}
+\sum \max(S)
+&amp;=\sum\left(n-\sum_{i=1}^{n-1}[\max(S)\leq i]\right)\\
+&amp;=nT_n(u)-\sum_{i=1}^{n-1}T_i(u)
+\end{aligned}
+$$
+</div>
+
+<p>现在即转化为快速求所有 $T_i(u)$。</p>
+
+<p>考虑扫描线求出动态封禁权值大于 $i$ 的点，初始无点被封禁，方案数即为 $T_n(u)$。考虑把阈值从 $i+1$ 降至 $i$，封禁全部权值为 $i+1$ 的点，此时计算出的答案就是 $T_i(u)$，把它乘上 $-1$ 加进答案即可。</p>
+
+<p>封禁点即把该点基簇中"被选"状态的方案数清零（点仍在树上，只是不能再被选）。这是一个带修的树形计数问题，可用静态 Top Tree 维护。因为</p>
+
+<div class="math-display">
+$$
+ans_u=\text{簇内答案}\times\text{簇外答案}
+$$
+</div>
+
+<p>所以除了维护簇内的贡献 <code>dp</code> 还要维护一个把全局计数分配回每个点的标记 <code>tag</code>。</p>
+
+<h2>状态定义</h2>
+
+<p>定义 <code>dp(c,α,β)</code> 为簇 $c$ 的上节点状态为 $\alpha$，下节点状态为 $\beta$（状态指选/不选）簇内的方案数，<code>tag(c,α,β)</code> 为簇 $c$ 的上节点状态为 $\alpha$，下节点状态为 $\beta$ <strong>簇外</strong>的累积的方案数的总和。</p>
+
+<h2>转移</h2>
+
+<ul>
+  <li><code>compress</code>：设 $c$ 由簇 $l,r$ 合并而成，分界点状态为 $k$，则有
+    <div class="math-display">
+    $$
+    dp(c,\alpha,\beta)\gets\sum_k dp(l,\alpha,k)\times dp(r,k,\beta)
+    $$
+    </div>
+  </li>
+  <li><code>rake</code>：设 $c$ 由 $r$ 并到主干 $l$ 上形成，$r$ 的下界点状态为 $k$，则有
+    <div class="math-display">
+    $$
+    dp(c,\alpha,\beta)\gets dp(l,\alpha,\beta)\times\sum_k dp(r,\alpha,k)
+    $$
+    </div>
+  </li>
+</ul>
+
+<h2>标记下传</h2>
+
+<ul>
+  <li><code>compress</code>：设 $c$ 的左右儿子为 $l,r$，分界点状态为 $k$，则有
+    <div class="math-display">
+    $$
+    tag(l,\alpha,k)\gets tag(l,\alpha,k)+\sum_\beta tag(c,\alpha,\beta)\times dp(r,k,\beta)\\
+    tag(r,k,\beta)\gets tag(r,k,\beta)+\sum_\alpha tag(c,\alpha,\beta)\times dp(l,\alpha,k)
+    $$
+    </div>
+  </li>
+  <li><code>rake</code>：设 $c$ 由 $r$ 并到主干 $l$ 上形成，$r$ 的下界点的状态为 $k$，则有
+    <div class="math-display">
+    $$
+    tag(l,\alpha,\beta)\gets tag(l,\alpha,\beta)+tag(c,\alpha,\beta)\times\sum_k dp(r,\alpha,k)\\
+    tag(r,\alpha,k)\gets tag(r,\alpha,k)+\sum_{\beta}tag(c,\alpha,\beta)\times dp(l,\alpha,\beta)
+    $$
+    </div>
+  </li>
+</ul>
+
+<h2>封禁</h2>
+
+<p>在封禁一个点时，先从顶至底 <code>pushdown</code> $u$ 至 Top Tree 根上的所有 <code>tag</code>，再清零 $dp(u,\cdot,1)$，最后全部 <code>pushup</code> 上去即可。</p>
+
+<h2>统计答案</h2>
+
+<p>当 <code>tag</code> 更新至叶子节点时立即把 $u$ 的贡献加上 $dp(u,0,1)\times tag(u,0,1)$。末尾把所有节点的标记全部从顶至底 <code>pushdown</code> 下去即可，复杂度 $\mathcal O(n)$。</p>
+
+<h2>其他细节</h2>
+
+<p>虚拟根不能选，初始给根簇 $tag(\cdot,0,\cdot)+n$，每封禁一批点就让 $tag(\cdot,0,\cdot)-1$；</p>
+
+<p>复杂度：因为树高为 $\mathcal O(\log n)$，其他操作均为 $\mathcal O(1)$，故时间 $\mathcal O(n\log n)$，空间 $\mathcal O(n)$。</p>
+
+</body>
+</html>
