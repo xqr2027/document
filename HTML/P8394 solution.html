@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>登船顺序与经过次数期望</title>
+
+<style>
+  :root {
+    --bg: #ffffff;
+    --text: #222222;
+    --muted: #666666;
+    --border: #e5e5e5;
+    --code-bg: #f6f8fa;
+    --quote-bg: #f8f9fa;
+    --accent: #0969da;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0 auto;
+    max-width: 860px;
+    padding: 32px 20px 64px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+                 "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.75;
+    color: var(--text);
+    background: var(--bg);
+  }
+
+  h1 {
+    font-size: 1.55em;
+    margin: 2em 0 0.6em;
+    padding-bottom: 0.3em;
+    border-bottom: 1px solid var(--border);
+  }
+  h1:first-child { margin-top: 0; }
+
+  h2 { font-size: 1.2em; margin: 1.6em 0 0.5em; }
+  h3 { font-size: 1.05em; margin: 1.4em 0 0.4em; color: var(--muted); }
+
+  p { margin: 0.85em 0; }
+
+  ol, ul { padding-left: 1.6em; }
+  li { margin: 0.35em 0; }
+
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 2em 0;
+  }
+
+  blockquote {
+    margin: 1em 0;
+    padding: 0.6em 1em;
+    background: var(--quote-bg);
+    border-left: 4px solid var(--accent);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0.5em 0; }
+
+  code {
+    font-family: "JetBrains Mono", "Fira Code", Consolas,
+                 "Courier New", monospace;
+    font-size: 0.9em;
+    background: var(--code-bg);
+    padding: 0.15em 0.35em;
+    border-radius: 4px;
+  }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    overflow: auto;
+    max-height: 75vh;
+    line-height: 1.55;
+    tab-size: 4;
+  }
+
+  pre code {
+    background: none;
+    padding: 0;
+    font-size: 0.88em;
+  }
+
+  .math-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.2em 0;
+  }
+
+  mjx-container { color: inherit; }
+
+  details {
+    margin: 1.2em 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0 16px;
+  }
+  details[open] { padding-bottom: 10px; }
+
+  summary {
+    cursor: pointer;
+    padding: 10px 0;
+    font-weight: 600;
+    color: var(--accent);
+    user-select: none;
+  }
+  summary:hover { text-decoration: underline; }
+
+  del { color: var(--muted); }
+
+  @media (max-width: 600px) {
+    body { padding: 20px 14px 48px; }
+    h1   { font-size: 1.3em; }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117;
+      --text: #c9d1d9;
+      --muted: #8b949e;
+      --border: #30363d;
+      --code-bg: #161b22;
+      --quote-bg: #161b22;
+      --accent: #58a6ff;
+    }
+  }
+</style>
+
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath:  [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$'], ['\\[', '\\]']]
+    },
+    options: {
+      skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+    }
+  };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+
+<body>
+
+<p>题意：求</p>
+
+<div class="math-display">
+$$
+\min_{\text{组顺序},\ \text{每人选前/后}}
+\mathbb{E}_{\text{组内随机排列}}
+[\text{经过已入座乘客次数}]
+$$
+</div>
+
+<p>由 $g\leq 15$，考虑状压 DP。考虑处理出两各组之间的贡献。</p>
+
+<p>由期望的线性性，有 $\mathbb E[\text{经过已入座乘客次数}]=\sum_{u\lt v}\mathbb E[X_{u,v}]$，$X_{u,v}$ 为 $u$ 与 $v$ 之间产生的经过次数。</p>
+
+<p>设 $u$ 的座位为 $p_u$，$v$ 的座位为 $p_v$，并指定 $p_u\lt p_v$：</p>
+
+<blockquote>
+<p>情况 A：$u$ 和 $v$ 不在同一组：</p>
+<ul>
+  <li>当 $u$ 比 $v$ 早登船，则 $v$ 是否经过 $u$ 与 $v$ 的方向唯一相关，没有随机性。</li>
+  <li>当 $v$ 比 $u$ 早登船时同理。</li>
+</ul>
+<p>结论：对于不同组的乘客，是否产生贡献只与所属组的登船顺序及自己的登船方向有关，没有随机性。</p>
+</blockquote>
+
+<blockquote>
+<p>情况 B：$u$ 和 $v$ 在同一组：</p>
+<ul>
+  <li>当两人都从左边上时：若 $u$ 比 $v$ 早上，此时贡献为 $1$，否则贡献为 $0$，总贡献 $E=0.5\times1+0.5\times 0=0.5$；</li>
+  <li>当两人都从右边上时，同理可得为 $0.5$；</li>
+  <li>当 $u$ 从左边，$v$ 从右边上时，可发现无论如何不会相遇，贡献为 $0$；</li>
+  <li>当 $u$ 从右边，$v$ 从左边上时，可发现无论如何不会相遇，贡献为 $1$；</li>
+</ul>
+<p>结论：对于同一组的乘客，对期望的贡献与上船的方向组合有关，可能为 $0.5,0.5,1,0$。</p>
+</blockquote>
+
+<p><strong>因为贡献存在 $0.5$ 为小数，为避免浮点运算，接下来所有贡献均乘以 $2$。</strong></p>
+
+<p>接下来考虑序列中的逆序对（$p_u\lt p_v$ 且 $u$ 从右边上且 $v$ 从左边上），不难发现交换 $uv$ 一定不劣（只有 $uv$ 之间的贡献会减少），所以必存在一个分割点 $k$，使在 $k$ 左边的点均从左边上，在 $k$ 右边的点均从右边上。</p>
+
+<p>把贡献分类考虑：</p>
+
+<p><strong>Part1：组内贡献 $\text{InnerContribution}(y,k)$</strong>：左侧 $k$ 个元素共 $\binom k2$ 对，右侧共 $\binom{|y|-k}2$ 对，总贡献为 $\binom k2+\binom{|y|-k}2$；</p>
+
+<p><strong>Part2：组间贡献 $\text{OuterContribution}$</strong>：令 $C[x][y][k]$ 为 $x$ 先于 $y$ 上船，$y$ 的分割点为 $k$ 时对 $x$ 的贡献，$L[i]$ 为 $x$ 中在 $y_i$ 左边的数的个数，$R[i]$ 为 $x$ 中在 $y_i$ 右边的个数，$|y|$ 为 $y$ 组的人数，则有</p>
+
+<div class="math-display">
+$$
+\begin{aligned}
+C[x][y][k]&amp;=\sum_{i=1}^k L[i]+\sum_{i=k+1}^{|y|} R[i],\\
+\end{aligned}
+$$
+</div>
+
+<p>这个东西可以双指针预处理，代码：</p>
+
+<pre><code class="language-cpp">vector&lt;vector&lt;vector&lt;int&gt;&gt;&gt;C(g,vector&lt;vector&lt;int&gt;&gt;(g));
+vector&lt;int&gt;L(n+2,0);
+vector&lt;int&gt;R(n+2,0);
+for(int x=0;x&lt;g;++x)
+    for(int y=0;y&lt;g;++y)
+    {
+        if(x==y)continue;
+        int m=gra[y].size();
+        C[x][y].assign(m+1,0);
+        for(int k=0;k&lt;=m;++k)L[k]=R[k]=0;
+        int k=0;
+        int size=gra[x].size();
+        for(int i=0;i&lt;m;++i)
+        {
+            while(k&lt;size&amp;&amp;gra[x][k]&lt;gra[y][i])++k;
+            L[i]=k,R[i]=size-k;
+        }
+        for(int i=1;i&lt;=m;++i)L[i]+=L[i-1];
+        for(int i=m-1;i&gt;=0;--i)R[i]+=R[i+1];
+        for(int i=0;i&lt;=m;++i)C[x][y][i]=(i!=0?L[i-1]:0)+(i!=m?R[i]:0);
+    }
+</code></pre>
+
+<p>预处理完就可以做 DP 了，设 <code>dp[mask]</code> 为已上船的组的掩码为 <code>mask</code> 时的最小代价，则有</p>
+
+<div class="math-display">
+$$
+dp[mask\cup y]=\min_{0\leq k\leq |y|}\left\{dp[mask]+\text{InnerContribution}(y,k)+\sum_{x\in mask}C[x][y][k]\right\}
+$$
+</div>
+
+<p>朴素实现是 $\mathcal O(2^g\cdot g\cdot n)$ 的，显然过不了，考虑优化。</p>
+
+<p><del>注意到</del>因为 $x$ 所产生的贡献是凸的，所以可以三分出最小的 $k$，复杂度降至 $2^g\cdot g \cdot \mathcal O(g\cdot \log n)=\mathcal O(2^g\cdot g^2\cdot \log n)$</p>
+
+<details>
+<summary>证明凸性</summary>
+
+<p>下证总贡献 $\text{Contribution}$ 为凸函数，把贡献分类考虑：</p>
+
+<p>Part1：组内贡献为 $\binom k2+\binom{|y|-k}2$ 显然下凸；</p>
+
+<p>Part2：</p>
+
+<div class="math-display">
+$$
+\begin{aligned}
+\Delta C(k)&amp;=C[x][y][k+1]-C[x][y][k]\\
+&amp;=\left(\sum_{i=1}^{k+1}L[i]-\sum_{i=1}^{k}L[i]\right)-
+\left(\sum_{i=k+1}^{|y|}R[i]-\sum_{i=k+2}^{|y|}R[i]\right)\\
+&amp;=L[k+1]-R[k+1]
+\end{aligned}
+$$
+</div>
+
+<p>接下来只需证 $f(k)=\Delta C(k)$ 递增即可，即证</p>
+
+<div class="math-display">
+$$
+\begin{aligned}
+f(k+1)-f(k)&amp;=(L[k+2]-L[k+1])-(R[k+2]-R[k+1])\geq 0\\
+\end{aligned}
+$$
+</div>
+
+<p>即可。又因为组内各元素位置单调不降，所以 $L$ 单调不降，$R$ 单调不增，所以等式右边恒非负，得证。</p>
+
+<p>综上，$\text{Contribution}$ 为凸函数。</p>
+
+</details>
+
+<details>
+<summary>完整代码（点击展开）</summary>
+
+<pre><code class="language-cpp">#include&lt;bits/stdc++.h&gt;
+using namespace std;
+#define int long long
+constexpr int INF=0x3f3f3f3f3f3f3f3f;
+constexpr int maxg=15;
+int toint[256];
+int dp[1&lt;&lt;maxg];
+signed main()
+{
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    memset(toint,-1,sizeof(toint));
+    memset(dp,0x3f,sizeof(dp));
+    string s;
+    cin&gt;&gt;s;
+    int n=s.size();
+    s=' '+s;
+    int g=0;
+    vector&lt;vector&lt;int&gt;&gt;gra;
+    for(int i=1;i&lt;=n;++i)
+    {
+        if(toint[s[i]]==-1)
+        {
+            toint[s[i]]=g++;
+            gra.emplace_back();
+        }
+        gra[toint[s[i]]].emplace_back(i);
+    }
+    vector&lt;vector&lt;vector&lt;int&gt;&gt;&gt;C(g,vector&lt;vector&lt;int&gt;&gt;(g));
+    vector&lt;int&gt;L(n+2,0);
+    vector&lt;int&gt;R(n+2,0);
+    for(int x=0;x&lt;g;++x)
+        for(int y=0;y&lt;g;++y)
+        {
+            if(x==y)continue;
+            int m=gra[y].size();
+            C[x][y].assign(m+1,0);
+            for(int k=0;k&lt;=m;++k)L[k]=R[k]=0;
+            int k=0;
+            int size=gra[x].size();
+            for(int i=0;i&lt;m;++i)
+            {
+                while(k&lt;size&amp;&amp;gra[x][k]&lt;gra[y][i])++k;
+                L[i]=k,R[i]=size-k;
+            }
+            for(int i=1;i&lt;=m;++i)L[i]+=L[i-1];
+            for(int i=m-1;i&gt;=0;--i)R[i]+=R[i+1];
+            for(int i=0;i&lt;=m;++i)C[x][y][i]=(i!=0?L[i-1]:0)+(i!=m?R[i]:0);
+        }
+    auto calc=[&amp;](unsigned mask,int y,int k)
+    {
+        int ans=0;
+        int m=gra[y].size();
+        int inner=k*(k-1)/2+(m-k)*(m-k-1)/2;
+        int outer=0;
+        for(int x=0;x&lt;g;++x)
+            if(mask&gt;&gt;x&amp;1)outer+=C[x][y][k]*2;
+        return inner+outer;
+    };
+    auto find=[&amp;](unsigned mask,int y)
+    {
+        int l=0,r=gra[y].size();
+        while(r-l&gt;=10)
+        {
+            int lmid=(l*2+r)/3;
+            int rmid=(l+r*2)/3;
+            if(calc(mask,y,lmid)&gt;calc(mask,y,rmid))l=lmid;
+            else r=rmid;
+        }
+        return make_pair(l,r);
+    };
+    dp[0]=0;
+    for(unsigned mask=0;mask&lt;1&lt;&lt;g;++mask)
+    {
+        for(int y=0;y&lt;g;++y)
+        {
+            if(mask&gt;&gt;y&amp;1)continue;
+            auto [l,r]=find(mask,y);
+            for(int k=l;k&lt;=r;++k)
+            {
+                dp[mask|1&lt;&lt;y]=min(dp[mask|1&lt;&lt;y],dp[mask]+calc(mask,y,k));
+            }
+        }
+    }
+    unsigned full=(1&lt;&lt;g)-1;
+    cout&lt;&lt;fixed&lt;&lt;setprecision(10)&lt;&lt;1.0L*dp[full]/2;
+}
+</code></pre>
+
+</details>
+
+</body>
+</html>

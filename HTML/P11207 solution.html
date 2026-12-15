@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>括号序列计数</title>
+
+<style>
+  :root {
+    --bg: #ffffff;
+    --text: #222222;
+    --muted: #666666;
+    --border: #e5e5e5;
+    --code-bg: #f6f8fa;
+    --quote-bg: #f8f9fa;
+    --accent: #0969da;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0 auto;
+    max-width: 860px;
+    padding: 32px 20px 64px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+                 "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.75;
+    color: var(--text);
+    background: var(--bg);
+  }
+
+  h1 {
+    font-size: 1.55em;
+    margin: 2em 0 0.6em;
+    padding-bottom: 0.3em;
+    border-bottom: 1px solid var(--border);
+  }
+  h1:first-child { margin-top: 0; }
+
+  h2 { font-size: 1.2em; margin: 1.6em 0 0.5em; }
+  h3 { font-size: 1.05em; margin: 1.4em 0 0.4em; color: var(--muted); }
+
+  p { margin: 0.85em 0; }
+
+  ol, ul { padding-left: 1.6em; }
+  li { margin: 0.35em 0; }
+
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 2em 0;
+  }
+
+  code {
+    font-family: "JetBrains Mono", "Fira Code", Consolas,
+                 "Courier New", monospace;
+    font-size: 0.9em;
+    background: var(--code-bg);
+    padding: 0.15em 0.35em;
+    border-radius: 4px;
+  }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    overflow: auto;
+    max-height: 75vh;
+    line-height: 1.55;
+    tab-size: 4;
+  }
+
+  pre code {
+    background: none;
+    padding: 0;
+    font-size: 0.88em;
+  }
+
+  .math-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.2em 0;
+  }
+
+  mjx-container { color: inherit; }
+
+  details {
+    margin: 1.2em 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0 16px;
+  }
+  details[open] { padding-bottom: 10px; }
+
+  summary {
+    cursor: pointer;
+    padding: 10px 0;
+    font-weight: 600;
+    color: var(--accent);
+    user-select: none;
+  }
+  summary:hover { text-decoration: underline; }
+
+  img { max-width: 100%; height: auto; border-radius: 6px; }
+
+  del { color: var(--muted); }
+
+  @media (max-width: 600px) {
+    body { padding: 20px 14px 48px; }
+    h1   { font-size: 1.3em; }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117;
+      --text: #c9d1d9;
+      --muted: #8b949e;
+      --border: #30363d;
+      --code-bg: #161b22;
+      --quote-bg: #161b22;
+      --accent: #58a6ff;
+    }
+  }
+</style>
+
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath:  [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$'], ['\\[', '\\]']]
+    },
+    options: {
+      skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+    }
+  };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+
+<body>
+
+<details>
+<summary>AI 使用声明</summary>
+<p>本文使用 DeepSeek 润色。</p>
+</details>
+
+<h1>题意</h1>
+
+<p>给定整数 $N,M,K$，给定 $N$ 个字符串 $S_i$ 与 $M$ 个字符串 $T_j$，定义 $f(i,j)$ 为同时满足以 $S_i$ 为前缀与以 $T_j$ 为后缀的长度为 $K$ 的合法括号序列的数量。求</p>
+
+<div class="math-display">
+$$
+\sum_{i=1}^N\sum_{j=1}^M f(i,j)\bmod (10^9+7)
+$$
+</div>
+
+<p>的值。</p>
+
+<h1>$S_i$ 与 $T_j$ 相交</h1>
+
+<p>设字符串 $s=S_i,t=T_j$，$d$ 为两字符串的相交长度为 $|s|+|t|-K$，则不难发现对于一对 $(s,t)$ 此时的字符串最多只有 $1$ 个。此时两个字符串是合法的当且仅当：</p>
+
+<ul>
+  <li>$s$ 的长度为 $d$ 的后缀与 $t$ 的长度为 $d$ 的前缀相等；</li>
+  <li>拼好之后是合法括号串。</li>
+</ul>
+
+<p>暴力 <code>check</code> 显然过不了，考虑优化。</p>
+
+<p>设函数</p>
+
+<div class="math-display">
+$$
+\text{sgn}(c)=
+\begin{cases}
+1 &amp; c 为左括号\\
+-1 &amp; c 为右括号
+\end{cases}
+$$
+</div>
+
+<p>定义平衡度</p>
+
+<div class="math-display">
+$$
+b_s=\sum\text{sgn}(s_i)
+$$
+</div>
+
+<p>则一个合法括号串必然满足它的任意长度的前缀的平衡度非负，并且整个字符串的平衡度为 $0$。</p>
+
+<p>设 $s$ 的总平衡度为 $b_s$，重叠部分的平衡度为 $b_{mid}$，则 $t$ 的平衡度就需要为 $b_{mid}-b_s$，在 $s$ 前缀平衡度非负，$t$ 后缀平衡度非正，重叠部分匹配的情况下这也是整个字符串是合法的充要条件。</p>
+
+<p>综上，对于一个字符串 $s$ 和重叠长度 $d$，与它可以拼成合法串的字符串满足：</p>
+
+<ul>
+  <li>长度为 $K-(|s|-d)=K+d-|s|$；</li>
+  <li>前缀 hash 值为 $\text{hash}_{s_{mid}}$；</li>
+  <li>平衡度为 $b_{mid}-b_s$；</li>
+</ul>
+
+<p>在预处理筛去存在前缀平衡度 $\lt 0$ 的 $s$ 与存在后缀平衡度 $\gt 0$ 的 $t$ 后，可以用桶+二分在 $\mathcal O(L\log L)$ 的复杂度维护，而且常数较小。</p>
+
+<h1>$S_i$ 与 $T_j$ 不交</h1>
+
+<h2>$\mathcal O(NMK^2)$ 解法</h2>
+
+<p>令 $K=2k$。</p>
+
+<p>由经典技巧，把括号序列转化为在平面直角坐标系中的行动：</p>
+
+<ul>
+  <li>把 <code>(</code> 看作向右走一步；</li>
+  <li>把 <code>)</code> 看作向上走一步。</li>
+</ul>
+
+<p>则一个括号序列可唯一映射成从 $(0,0)$ 走到 $(k,k)$ 的一条路径。合法括号序列对应一条<strong>不触碰</strong>直线 $y=x+1$ 的路径。</p>
+
+<p>$S_i$ 是前缀，等价于固定了路径开头一段的走法；$T_j$ 是后缀，等价于固定了路径结尾一段的走法。于是问题转化为网格图上数路径条数。</p>
+
+<p>单次可以 $\mathcal O(K^2)$ DP。总复杂度为 $\mathcal O(NMK^2)$，期望得分 $16$。</p>
+
+<details>
+<summary>代码（点击展开）</summary>
+<pre><code class="language-cpp">mint solve(int x,int y)
+{
+    int k=K&gt;&gt;1;
+    vector&lt;vector&lt;mint&gt;&gt;dp(k+2,vector&lt;mint&gt;(k+2));
+    int sx=0,sy=0,tx=k,ty=k;
+    int a=S[x].size();
+    int b=T[y].size();
+    for(auto c:S[x])
+    {
+        if(c=='(')sx++;
+        else sy++;
+        if(sx&lt;sy)return 0;
+    }
+    for(int i=b-1;i&gt;=0;--i)
+    {
+        char c=T[y][i];
+        if(c=='(')tx--;
+        else ty--;
+        if(tx&lt;ty)return 0;
+    }
+    if(sx&gt;k||sy&gt;k||tx&lt;0||ty&lt;0)return 0;
+    dp[sx][sy]=1;
+    for(int i=sx;i&lt;=tx;++i)
+        for(int j=0;j&lt;=i;++j)
+        {
+            if(i&lt;tx)dp[i+1][j]+=dp[i][j];       // 改：i!=k -&gt; i&lt;tx
+            if(j&lt;i&amp;&amp;j&lt;ty)dp[i][j+1]+=dp[i][j];  // 改：i!=j -&gt; j&lt;i&amp;&amp;j&lt;ty
+        }
+    return dp[tx][ty];
+}
+</code></pre>
+</details>
+
+<h2>$\mathcal O(K^2)$ 解法</h2>
+
+<p>当所有前后缀不重叠时，可以把所有 $S_i$ 对应的源点、所有 $T_j$ 对应的汇点放在同一张网格图上，一次 DP 统计贡献，复杂度为 $\mathcal O(K^2)$。</p>
+
+<p>对于 $|S_i|+|T_j|\ge K$ 的重叠情况，完整串已被前后缀唯一确定，需要单独判断，不能直接合并进一次 DP。</p>
+
+<details>
+<summary>代码（点击展开）</summary>
+<p>没写。</p>
+</details>
+
+<hr>
+
+<h2>$\mathcal O(NM)$ 解法</h2>
+
+<p>考虑单步容斥。不触碰 $l:y=x+1$ 的路径数等于总数减去触碰 $l$ 的数量。总数为</p>
+
+<div class="math-display">
+$$
+\binom{D}{t_x-s_x},
+$$
+</div>
+
+<p>其中</p>
+
+<div class="math-display">
+$$
+D=(t_x-s_x)+(t_y-s_y).
+$$
+</div>
+
+<p>考虑计算经过 $l$ 的路径数。假设一条路径 $P$ 第一次碰到线是在 $A(t,t+1)$，则可以把在线左下侧的部分整体翻转上去。示意图如下：</p>
+
+<p><img src="https://cdn.luogu.com.cn/upload/image_hosting/q0vavfrn.webp" alt="示意图"></p>
+
+<p>于是，一条带限制的从 $(s_x,s_y)$ 出发的路径可唯一映射到一条从 $(s_y-1,s_x+1)$ 出发的无限制路径，方案数为</p>
+
+<div class="math-display">
+$$
+\binom{D}{t_x-s_y+1}.
+$$
+</div>
+
+<p>因此不碰线路径数为</p>
+
+<div class="math-display">
+$$
+\binom{D}{t_x-s_x}-\binom{D}{t_x-s_y+1}.
+$$
+</div>
+
+<p>对每一对满足 $|S_i|+|T_j|\lt K$ 的 $(i,j)$，用上述容斥公式 $\mathcal O(1)$ 计算。</p>
+
+<p>因此总复杂度为 $\mathcal O(NM)$，期望得分 $32$。</p>
+
+<details>
+<summary>代码（点击展开）</summary>
+<pre><code class="language-cpp">mint solve(int x,int y)
+{
+    int k=K&gt;&gt;1;
+    int sx=0,sy=0,tx=k,ty=k;
+    int a=S[x].size();
+    int b=T[y].size();
+    for(auto c:S[x])
+    {
+        if(c=='(')sx++;
+        else sy++;
+        if(sx&lt;sy)return 0;
+    }
+    for(int i=b-1;i&gt;=0;--i)
+    {
+        char c=T[y][i];
+        if(c=='(')tx--;
+        else ty--;
+        if(tx&lt;ty)return 0;
+    }
+    if(sx&gt;k||sy&gt;k||tx&lt;0||ty&lt;0)return 0;
+    int D=tx-sx+ty-sy;
+    return binom(D,tx-sx)-binom(D,tx-sy+1);
+}
+</code></pre>
+</details>
+
+<hr>
+
+<h1>正解</h1>
+
+<p>回顾要求的东西，其实就是：给定多个源点 $A$ 与多个汇点 $B$，从源点出发，每次只能向上或向右走，且不能碰到 $l:y=x+1$，求合法路径方案数。</p>
+
+<p>暴力一按覆盖面积 DP，复杂度为 $\mathcal O(S^2)$，其中 $S$ 是覆盖面积；暴力二按点数用容斥公式转移，复杂度为 $\mathcal O(C^2)$，其中 $C$ 是点数。正解用根号分治把二者拼接起来。</p>
+
+<p>设阈值为 $B$，令</p>
+
+<div class="math-display">
+$$
+L=\sum |S_i|+\sum |T_j|.
+$$
+</div>
+
+<p>取两条分界线</p>
+
+<div class="math-display">
+$$
+l_1:x+y=B,\qquad l_2:r_x+r_y=B\ (r_x=k+1-x,\ r_y=k-y).
+$$
+</div>
+
+<p>当分界线越界时，直接将其截断到合法区域 $0\le y\lt x\le k+1$ 内。</p>
+
+<p>按长度分类：</p>
+
+<ul>
+  <li>对 $|S_i|\le B$ 的源点，从源点暴力 DP 到 $l_1$；</li>
+  <li>对 $|T_j|\le B$ 的汇点，从汇点反向 DP 到 $l_2$；</li>
+  <li>多个 $S_i$ 落到同一坐标时，把重数累加到该点；多个 $T_j$ 落到同一坐标时同理。</li>
+</ul>
+
+<p>在合法区域 $x\gt y$ 下，$l_1$ 与 $l_2$ 上的有效点数均为 $\mathcal O(B)$，因此短串部分压缩到分界线后只有 $\mathcal O(B)$ 个点。</p>
+
+<p>长度大于 $B$ 的字符串至多有</p>
+
+<div class="math-display">
+$$
+\mathcal O\left(\frac{L}{B}\right)
+$$
+</div>
+
+<p>个，这些长串点保留原坐标。于是总点数为</p>
+
+<div class="math-display">
+$$
+n=\mathcal O\left(B+\frac{L}{B}\right).
+$$
+</div>
+
+<p>最后枚举源侧点与汇侧点，用不碰线路径公式</p>
+
+<div class="math-display">
+$$
+\binom{D}{t_x-s_x}-\binom{D}{t_x-s_y+1}
+$$
+</div>
+
+<p>做 $\mathcal O(1)$ 转移，统计时源点权重与汇点权重相乘。该部分复杂度为 $\mathcal O(n^2)$。</p>
+
+<p>短串 DP 到分界线的复杂度为 $\mathcal O(B^2)$，取 $B=\sqrt L$ 时不交的总复杂度为 $\mathcal O(L)$。</p>
+
+<p>总复杂度为 $\mathcal O(K+L\log L)$。<del>这个让一只 qbu 讲去。</del></p>
+
+<details>
+<summary>代码（点击展开）</summary>
+<pre><code class="language-cpp">#include&lt;bits/stdc++.h&gt;
+#define int long long
+using namespace std;
+using ull=unsigned long long;
+mt19937 rnd(chrono::high_resolution_clock::now().time_since_epoch().count());
+constexpr int mod=1e9+7;
+struct mint 
+{
+public:
+    mint():val(0){}
+    mint(uint64_t a)
+    {
+        if(a&lt;mod)val=a;
+        else val=a%mod;
+    }
+    mint operator-()const
+    {
+        mint res;
+        res.val=val==0?0:mod-val;
+        return res;
+    }
+    mint operator+(const mint&amp; b)const
+    {
+        mint res;
+        res.val=val+b.val;
+        if(res.val&gt;=mod)res.val-=mod;
+        return res;
+    }
+    mint operator-(const mint&amp; b)const
+    {
+        mint res;
+        res.val=val+mod-b.val;
+        if(res.val&gt;=mod)res.val-=mod;
+        return res;
+    }
+    mint operator*(const mint&amp; b)const
+    {
+        mint res;
+        res.val=1ull*val*b.val%mod;
+        return res;
+    }
+    mint&amp; operator+=(const mint&amp; b)
+    {
+        val+=b.val;
+        if(val&gt;=mod)val-=mod;
+        return*this;
+    }
+    mint&amp; operator-=(const mint&amp; b)
+    {
+        val+=mod-b.val;
+        if(val&gt;=mod)val-=mod;
+        return*this;
+    }
+    mint&amp; operator*=(const mint&amp; b)
+    {
+        val=(uint32_t)(1ull*val*b.val%mod);
+        return*this;
+    }
+    friend istream&amp; operator&gt;&gt;(istream&amp; in,mint&amp; a)
+    {
+        unsigned v;in&gt;&gt;v;
+        a=mint(v);
+        return in;
+    }
+    friend ostream&amp; operator&lt;&lt;(ostream&amp; out,const mint&amp; a)
+    {
+        out&lt;&lt;a.val;
+        return out;
+    }
+    bool operator==(const mint&amp; b)const{return val==b.val;}
+    bool operator!=(const mint&amp; b)const{return val!=b.val;}
+private:
+    unsigned val;
+};
+mint qpow(mint a,int b)
+{
+    mint res=1;
+    while(b)
+    {
+        if(b&amp;1)res*=a;
+        a*=a;
+        b&gt;&gt;=1;
+    }
+    return res;
+}
+int c,N,M,K;
+constexpr int B=400;
+vector&lt;string&gt;S;
+vector&lt;string&gt;T;
+vector&lt;mint&gt;fac;
+vector&lt;mint&gt;inv;
+vector&lt;pair&lt;int,int&gt;&gt;inA,inB,mirror;
+mint binom(int n,int m)
+{
+    if(n&lt;0||m&lt;0||m&gt;n)return 0;
+    return fac[n]*inv[m]*inv[n-m];
+}
+mint solve_intersect()
+{
+    vector&lt;bool&gt;canS(N+1),canT(M+1);
+    int k=K/2;
+    for(int i=1;i&lt;=N;++i)
+    {
+        int sx=0,sy=0,b=0,sign=1;
+        for(auto c:S[i])
+        {
+            if(c=='(')++sx,++b;
+            else ++sy,--b;
+            if(b&lt;0){sign=0;break;}
+        }
+        if(sign&amp;&amp;sx&lt;=k&amp;&amp;sy&lt;=k)
+        {
+            canS[i]=1;
+            inA.emplace_back(sx+1,sy);
+            mirror.emplace_back(sy,sx+1);
+        }
+    }
+    for(int j=1;j&lt;=M;++j)
+    {
+        int tx=0,ty=0,b=0,sign=1;
+        int len=T[j].size();
+        for(int i=len-1;i&gt;=0;--i)
+        {
+            char c=T[j][i];
+            if(c=='(')++tx,--b;
+            else ++ty,++b;
+            if(b&lt;0){sign=0;break;}
+        }
+        if(sign&amp;&amp;tx&lt;=k&amp;&amp;ty&lt;=k)
+        {
+            canT[j]=1;
+            inB.emplace_back(k-tx+1,k-ty);
+        }
+    }
+    static constexpr ull base=1145141;
+    vector&lt;ull&gt;pw(K+1,1);
+    for(int i=1;i&lt;=K;++i)pw[i]=pw[i-1]*base;
+    vector&lt;vector&lt;pair&lt;int,ull&gt;&gt;&gt;buc(K+1);
+    for(int i=1;i&lt;=N;++i)
+        if(canS[i])
+        {
+            int a=S[i].size();
+            int bal=0;
+            for(auto c:S[i])bal+=(c=='('?1:-1);
+            vector&lt;ull&gt;hshS(a+1,0);
+            vector&lt;int&gt;suf(a+1);
+            for(int j=1;j&lt;=a;++j)hshS[j]=hshS[j-1]*base+(S[i][j-1]=='('?1:2);
+            for(int j=1;j&lt;=a;++j)suf[j]=suf[j-1]+(S[i][a-j]=='('?1:-1);
+            for(int j=1;j&lt;=a;++j)
+            {
+                ull hhh=hshS[a]-hshS[a-j]*pw[j];
+                int len=K-a+j;
+                if(len&gt;=1&amp;&amp;len&lt;=K)buc[len].emplace_back(suf[j]-bal,hhh);
+            }
+        }
+    for(auto&amp; vec:buc)ranges::sort(vec);
+    mint res=0;
+    for(int i=1;i&lt;=M;++i)
+        if(canT[i])
+        {
+            int b=T[i].size(),bal=0;
+            for(auto c:T[i])bal+=(c=='('?1:-1);
+            vector&lt;ull&gt;hshT(b+1,0);
+            for(int j=1;j&lt;=b;++j)hshT[j]=hshT[j-1]*base+(T[i][j-1]=='('?1:2);
+            auto&amp; vec=buc[b];
+            for(int d=1;d&lt;=b;++d)
+            {
+                ull hhh=hshT[d];
+                auto lo=lower_bound(vec.begin(),vec.end(),make_pair(bal,hhh));
+                auto hi=upper_bound(vec.begin(),vec.end(),make_pair(bal,hhh));
+                res+=hi-lo;
+            }
+        }
+    return res;
+}
+struct node_t
+{
+    int x,y;
+    mint w;
+};
+vector&lt;node_t&gt;zip(vector&lt;pair&lt;int,int&gt;&gt;input)
+{
+    ranges::sort(input);
+    vector&lt;node_t&gt;res;
+    for(auto&amp; [x,y]:input)
+    {
+        if(!res.empty()&amp;&amp;res.back().x==x&amp;&amp;res.back().y==y)res.back().w+=1;
+        else res.emplace_back(x,y,1);
+    }
+    return res;
+}
+mint calc(const node_t&amp; a,const node_t&amp; b)
+{
+    if(b.x&lt;a.x||b.y&lt;a.y)return 0;
+    return binom(b.x-a.x+b.y-a.y,b.x-a.x);
+}
+mint solve_other(const vector&lt;node_t&gt;&amp; in,const vector&lt;node_t&gt;&amp; to)
+{
+    int k=K/2;
+    if(k&lt;B)
+    {
+        vector&lt;vector&lt;mint&gt;&gt;dp(k+2,vector&lt;mint&gt;(k+2));
+        for(auto [x,y,w]:in)dp[x][y]+=w;
+        for(int i=1;i&lt;=k+1;++i)
+            for(int j=0;j&lt;=k;++j)
+            {
+                if(i&lt;=j)continue;
+                if(i&gt;1)dp[i][j]+=dp[i-1][j];
+                if(j&gt;0)dp[i][j]+=dp[i][j-1];
+            }
+        mint res=0;
+        for(auto&amp; [x,y,w]:to)res+=w*dp[x][y];
+        return res;
+    }
+    vector&lt;vector&lt;mint&gt;&gt;dp1(B+2,vector&lt;mint&gt;(B+2));
+    vector&lt;vector&lt;mint&gt;&gt;dp2(B+2,vector&lt;mint&gt;(B+2));
+    for(auto&amp; [x,y,w]:in)
+        if(x+y&lt;=B)dp1[x][y]+=w;
+    for(int i=0;i&lt;=B;++i)
+        for(int j=0;i+j&lt;=B;++j)
+        {
+            if(i)dp1[i][j]+=dp1[i-1][j];
+            if(j)dp1[i][j]+=dp1[i][j-1];
+        }
+    for(auto&amp; [x,y,w]:to)
+    {
+        int u=k+1-x,v=k-y;
+        if(u&gt;=0&amp;&amp;v&gt;=0&amp;&amp;u+v&lt;=B)dp2[u][v]+=w;
+    }
+    for(int i=0;i&lt;=B;++i)
+        for(int j=0;j+i&lt;=B;++j)
+        {
+            if(i)dp2[i][j]+=dp2[i-1][j];
+            if(j)dp2[i][j]+=dp2[i][j-1];
+        }
+    mint ans=0;
+    for(int x1=0,y1=B;x1&lt;=B;++x1,--y1)
+    {
+        if(dp1[x1][y1]==0)continue;
+        for(int x2=0,y2=B;x2&lt;=B;++x2,--y2)
+        {
+            if(dp2[x2][y2]==0)continue;
+            ans+=dp1[x1][y1]*dp2[x2][y2]*calc({x1,y1},{k+1-x2,k-y2});
+        }
+    }
+    for(auto&amp; [x,y,w]:in)
+    {
+        if(x+y&lt;=B)continue;
+        int u=k+1-x,v=k-y;
+        if(u&gt;=0&amp;&amp;v&gt;=0&amp;&amp;u+v&lt;=B)ans+=w*dp2[u][v];
+        else 
+        {
+            for(int x2=0,y2=B;x2&lt;=B;++x2,--y2)
+            {
+                if(dp2[x2][y2]==0)continue;
+                ans+=w*dp2[x2][y2]*calc({x,y,w},{k+1-x2,k-y2});
+            }
+        }
+    }
+    for(auto&amp; [x,y,w]:to)
+    {
+        int u=k+1-x,v=k-y;
+        if(u&gt;=0&amp;&amp;v&gt;=0&amp;&amp;u+v&lt;=B)continue;
+        if(x+y&lt;=B)ans+=w*dp1[x][y];
+        else 
+        {
+            for(int x1=0,y1=B;x1&lt;=B;++x1,--y1)
+            {
+                if(dp1[x1][y1]==0)continue;
+                ans+=w*dp1[x1][y1]*calc({x1,y1},{x,y,w});
+            }
+        }
+    }
+    for(auto&amp; [x1,y1,w1]:in)
+    {
+        if(x1+y1&lt;=B)continue;
+        for(auto&amp; [x2,y2,w2]:to)
+        {
+            int u=k+1-x2,v=k-y2;
+            if(u&gt;=0&amp;&amp;v&gt;=0&amp;&amp;u+v&lt;=B)continue;
+            ans+=w1*w2*calc({x1,y1,w1},{x2,y2,w2});
+        }
+    }
+    return ans;
+}
+signed main()
+{
+    #ifdef _WIN32
+    freopen("qbu.in","r",stdin);
+    #endif
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    cin&gt;&gt;c&gt;&gt;N&gt;&gt;M&gt;&gt;K;
+    S.assign(N+1,{});
+    T.assign(M+1,{});
+    fac.assign(K+1,1);
+    inv.assign(K+1,1);
+    for(int i=1;i&lt;=N;++i)cin&gt;&gt;S[i];
+    for(int i=1;i&lt;=M;++i)cin&gt;&gt;T[i];
+    for(int i=1;i&lt;=K;++i)fac[i]=fac[i-1]*i;
+    inv[K]=qpow(fac[K],mod-2);
+    for(int i=K;i&gt;=1;--i)inv[i-1]=inv[i]*i;
+    mint part1=solve_intersect();
+    auto in1=zip(inA);
+    auto in2=zip(mirror);
+    auto to=zip(inB);
+    mint part2=solve_other(in1,to)-solve_other(in2,to);
+    cout&lt;&lt;part1+part2;
+}
+</code></pre>
+</details>
+
+</body>
+</html>
