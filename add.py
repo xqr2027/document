@@ -32,9 +32,40 @@ def main():
     parser = argparse.ArgumentParser(description="自动提交并推送 Git 仓库")
     parser.add_argument("--name", "-n", type=str, help="指定要上传的文件/模块名称")
     parser.add_argument("--yes", "-y", action="store_true", help="跳过 Y/N 确认提示，直接提交")
+    # 🌟 修改：--find 现在用于查看“未推送的更改”
+    parser.add_argument("--find", "-f", action="store_true", help="查看当前有哪些更改还未推送到 GitHub")
     args = parser.parse_args()
 
-    # 🌟 2. 获取文件名（优先用参数，没有参数再询问）
+    # 🌟 2. 处理 --find 命令（查看未推送状态）
+    if args.find:
+        print("🔍 正在检查未推送的更改...\n")
+        
+        # 检查 1：已 commit 但未 push 的部分
+        # git log origin/main..HEAD 会列出本地有但远程没有的提交
+        log_res = subprocess.run(["git", "log", "origin/main..HEAD", "--oneline", "--stat"], 
+                                 capture_output=True, text=True, encoding='utf-8', errors='ignore')
+        
+        if log_res.stdout.strip():
+            print("📦 【已提交但未推送的 Commit】:")
+            print(log_res.stdout)
+        else:
+            print("✅ 没有已提交但未推送的 Commit。")
+            
+        print("-" * 50)
+        
+        # 检查 2：工作区未 commit 的修改
+        status_res = subprocess.run(["git", "status", "--short"], 
+                                    capture_output=True, text=True, encoding='utf-8', errors='ignore')
+        
+        if status_res.stdout.strip():
+            print("📝 【工作区未提交的修改】:")
+            print(status_res.stdout)
+        else:
+            print("✅ 工作区干净，没有未提交的修改。")
+            
+        sys.exit(0)
+
+    # 🌟 3. 获取文件名（优先用参数，没有参数再询问）
     if args.name:
         name = args.name.strip()
     else:
@@ -44,7 +75,7 @@ def main():
         print("❌ 文件名不能为空！")
         sys.exit(1)
 
-    # 🌟 3. 确认环节（如果加了 -y 就跳过）
+    # 🌟 4. 确认环节（如果加了 -y 就跳过）
     if not args.yes:
         if input(f"是否将 {name} 更新至仓库？(Y/N): ").upper() != 'Y':
             print("取消成功")
