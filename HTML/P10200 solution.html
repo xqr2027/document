@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>异或阈值划分方案数</title>
+
+<style>
+  :root {
+    --bg: #ffffff;
+    --text: #222222;
+    --muted: #666666;
+    --border: #e5e5e5;
+    --code-bg: #f6f8fa;
+    --quote-bg: #f8f9fa;
+    --accent: #0969da;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0 auto;
+    max-width: 860px;
+    padding: 32px 20px 64px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+                 "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.75;
+    color: var(--text);
+    background: var(--bg);
+  }
+
+  h1 {
+    font-size: 1.55em;
+    margin: 2em 0 0.6em;
+    padding-bottom: 0.3em;
+    border-bottom: 1px solid var(--border);
+  }
+  h1:first-child { margin-top: 0; }
+
+  h2 { font-size: 1.2em; margin: 1.6em 0 0.5em; }
+  h3 { font-size: 1.05em; margin: 1.4em 0 0.4em; color: var(--muted); }
+
+  p { margin: 0.85em 0; }
+
+  ol, ul { padding-left: 1.6em; }
+  li { margin: 0.35em 0; }
+
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 2em 0;
+  }
+
+  blockquote {
+    margin: 1em 0;
+    padding: 0.6em 1em;
+    background: var(--quote-bg);
+    border-left: 4px solid var(--accent);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0.5em 0; }
+
+  code {
+    font-family: "JetBrains Mono", "Fira Code", Consolas,
+                 "Courier New", monospace;
+    font-size: 0.9em;
+    background: var(--code-bg);
+    padding: 0.15em 0.35em;
+    border-radius: 4px;
+  }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    overflow: auto;
+    max-height: 75vh;
+    line-height: 1.55;
+    tab-size: 4;
+  }
+
+  pre code {
+    background: none;
+    padding: 0;
+    font-size: 0.88em;
+  }
+
+  .math-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.2em 0;
+  }
+
+  mjx-container { color: inherit; }
+
+  details {
+    margin: 1.2em 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0 16px;
+  }
+  details[open] { padding-bottom: 10px; }
+
+  summary {
+    cursor: pointer;
+    padding: 10px 0;
+    font-weight: 600;
+    color: var(--accent);
+    user-select: none;
+  }
+  summary:hover { text-decoration: underline; }
+
+  del { color: var(--muted); }
+
+  @media (max-width: 600px) {
+    body { padding: 20px 14px 48px; }
+    h1   { font-size: 1.3em; }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117;
+      --text: #c9d1d9;
+      --muted: #8b949e;
+      --border: #30363d;
+      --code-bg: #161b22;
+      --quote-bg: #161b22;
+      --accent: #58a6ff;
+    }
+  }
+</style>
+
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath:  [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$'], ['\\[', '\\]']]
+    },
+    options: {
+      skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+    }
+  };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+
+<body>
+
+<h1>题意</h1>
+
+<p>给定长为 $n$ 的序列 $a$ 和参数 $k_1,k_2$，定义序列的权值为</p>
+
+<div class="math-display">
+$$
+V(S)=
+\begin{cases}
++\infty &amp; |S|=1\\
+\min\limits_{1\leq i\lt j\leq |S|} S_i\oplus S_j &amp; \text{otherwise.}
+\end{cases}
+$$
+</div>
+
+<p>现要把 $a$ 划分为两个不交序列 $b_1,b_2$，求满足 $V(b_1)\geq k_1\land V(b_2)\geq k_2$ 的划分方案数。</p>
+
+<p><strong>数据范围：</strong>$n\leq 2\times10^5$，$1\leq a_i,k_1,k_2\leq 2^{60}$。</p>
+
+<hr>
+
+<h1>题解</h1>
+
+<h2>$\mathcal O(n^2)$ 解法</h2>
+
+<p>引理：若 $a\gt b\gt c\geq 1$ 且 $a,b,c\in \mathbb N_+$，则 $a\oplus c\gt\min(a\oplus b,b\oplus c)$。</p>
+
+<details>
+<summary>证明</summary>
+<p>设 $a,c$ 最高的不相同的二进制位为 $\text{bit}$，则 $a$ 的第 $\text{bit}$ 位为 $1$，$c$ 的为 $0$。所以 $a\oplus c$ 的第 $\text{bit}$ 位为 $1$。</p>
+
+<p>因为 $a\gt b\gt c$，所以 $b$ 的 $\text{bit}$ 位以上均与 $a,c$ 相同，$\text{bit}$ 位恰与 $a,c$ 中的一个不同。</p>
+
+<p>设 $x\in\{a,c\}$ 且 $x\oplus b$ 的第 $\text{bit}$ 位为 $0$，且因为 $a\oplus b$ 与 $b\oplus c$ 的高位全为 $0$，所以 $\min(a\oplus b,b\oplus c)$ 的第 $\text{bit}$ 位即为 $0$，而 $a\oplus c$ 的第 $\text{bit}$ 为 $1$，所以 $a\oplus c\gt\min(a \oplus b,b\oplus c)$。</p>
+</details>
+
+<p>由引理，先将 $a$ 降序排序并钦定 $a_0=\infty$，因为不相邻两数的异或值必定大于相邻两数的，所以只需要检查相邻两数的异或值是否合法即可。</p>
+
+<p>所以有一个显然的 dp：定义状态 $dp_{i,j}$ 为序列 $b_1$ 以 $a_i$ 结尾且序列 $b_2$ 以 $a_j$ 结尾的方案数，转移时枚举当前数接在哪里即可。有 $\mathcal O(n^2)$ 个状态，单次转移 $\mathcal O(1)$，所以复杂度 $\mathcal O(n^2)$，期望得分 $32$ 分。</p>
+
+<details>
+<summary>代码（点击展开）</summary>
+
+<pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+#define int long long
+template&lt;uint32_t mod&gt;
+struct mod_int
+{
+    static_assert(mod&gt;0, "mod must be positive");
+    uint32_t a;
+    mod_int():a(0){}
+    mod_int(int64_t a):a((a%mod+mod)%mod){}
+    mod_int(uint64_t a,bool):a(a){}
+    mod_int operator-()const{return a?mod_int(mod-a,true):mod_int(0,true);}
+    mod_int operator+(const mod_int&amp; b)const
+    {
+        uint64_t c=a+b.a;
+        if(c&gt;=mod)c-=mod;
+        return mod_int(c,true);
+    }
+    mod_int operator-(const mod_int&amp; b)const
+    {
+        uint64_t c=a+mod-b.a;
+        if(c&gt;=mod)c-=mod;
+        return mod_int(c,true);
+    }
+    mod_int operator*(const mod_int&amp; b)const
+    {
+        return mod_int(1ull*a*b.a%mod,true);
+    }
+    mod_int&amp; operator+=(const mod_int&amp; b){return *this=*this+b;}
+    mod_int&amp; operator-=(const mod_int&amp; b){return *this=*this-b;}
+    mod_int&amp; operator*=(const mod_int&amp; b){return *this=*this*b;}
+    bool operator==(const mod_int&amp; b)const{return a==b.a;}
+    bool operator!=(const mod_int&amp; b)const{return a!=b.a;}
+    friend std::istream&amp; operator&gt;&gt;(std::istream&amp; in,mod_int&amp; b)
+    {
+        int64_t a;in&gt;&gt;a;
+        b=mod_int(a);
+        return in;
+    }
+    friend std::ostream&amp; operator&lt;&lt;(std::ostream&amp; out,const mod_int&amp; b)
+    {
+        return out&lt;&lt;b.a;
+    }
+};
+using mint=mod_int&lt;1000000007&gt;;
+signed main()
+{
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n,k1,k2;
+    cin&gt;&gt;n&gt;&gt;k1&gt;&gt;k2;
+    vector&lt;vector&lt;mint&gt;&gt;dp(n+1,vector&lt;mint&gt;(n+1));
+    vector&lt;int&gt;a(n+1);
+    for(int i=1;i&lt;=n;++i)cin&gt;&gt;a[i];
+    sort(a.begin()+1,a.end(),greater&lt;&gt;());
+    a[0]=0x3f3f3f3f3f3f3f3f;
+    dp[1][0]=dp[0][1]=1;
+    for(int i=2;i&lt;=n;++i)
+    {
+        // dp[i][j]：b1 is end with i,b2 is end with j,ways
+        for(int j=0;j&lt;i-1;++j)
+        {
+            if((a[i-1]^a[i])&gt;=k1)dp[i][j]+=dp[i-1][j];
+            if((a[i-1]^a[i])&gt;=k2)dp[j][i]+=dp[j][i-1];
+            // 接在 i-1 后面
+        }
+        for(int j=0;j&lt;i-1;++j)
+        {
+            if((a[i]^a[j])&gt;=k1)dp[i][i-1]+=dp[j][i-1];
+            if((a[i]^a[j])&gt;=k2)dp[i-1][i]+=dp[i-1][j];
+            // 接在 j 后面
+        }
+    }
+    mint ans=0;
+    for(int i=1;i&lt;=n;++i)
+        ans+=dp[i][n]+dp[n][i];
+    cout&lt;&lt;ans;
+}
+</code></pre>
+</details>
+
+<h2>$\mathcal O(n\log V)$ 解法</h2>
+
+<p>考虑用数据结构优化，把代码中的转移式拿出来：</p>
+
+<pre><code class="language-cpp">for(int j=0;j&lt;i-1;++j)
+{     
+    if((a[i-1]^a[i])&gt;=k1)dp[i][j]+=dp[i-1][j];
+    if((a[i-1]^a[i])&gt;=k2)dp[j][i]+=dp[j][i-1];
+    // 接在 i-1 后面
+}
+for(int j=0;j&lt;i-1;++j)
+{
+    if((a[i]^a[j])&gt;=k1)dp[i][i-1]+=dp[j][i-1];
+    if((a[i]^a[j])&gt;=k2)dp[i-1][i]+=dp[i-1][j];
+    // 接在 j 后面
+}
+</code></pre>
+
+<p>发现第 $9$ 行就是给 $dp_{i,i-1}$ 加上所有满足 $a_i\oplus a_j$ 的 $j$ 的 $dp_{j,i-1}$ 的和，第十行同理，而 $3,4$ 两行就是一个继承关系。</p>
+
+<p>因为我太蒟蒻了，所以对于异或相关的数据结构只会 01-Trie，在每个节点上维护当前子树内所有 $dp$ 值的和，更新时直接插入，对于查询树中满足 $x\oplus \lim\geq k$ 的值的和，分类讨论：</p>
+
+<ul>
+  <li>若 $k$ 的当前位为 $1$ 则走 $\lim$ 的当前位的反向节点；</li>
+  <li>否则，若走反向边，则当前位异或结果为 $1$，已严格大于 $k$，故可直接累加反向子树的总权值和，随后走同向边，继续匹配低位。</li>
+</ul>
+
+<p>查询就好了，最后拿出整棵树的权值和减去空集的贡献即可。</p>
+
+<details>
+<summary>代码（点击展开）</summary>
+
+<pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+using ll=long long;
+// #define int long long
+template&lt;uint32_t mod&gt;
+struct mod_int
+{
+    static_assert(mod&gt;0, "mod must be positive");
+    uint32_t a;
+    mod_int():a(0){}
+    mod_int(int64_t a):a((a%mod+mod)%mod){}
+    mod_int(uint64_t a,bool):a(a){}
+    mod_int operator-()const{return a?mod_int(mod-a,true):mod_int(0,true);}
+    mod_int operator+(const mod_int&amp; b)const
+    {
+        uint64_t c=a+b.a;
+        if(c&gt;=mod)c-=mod;
+        return mod_int(c,true);
+    }
+    mod_int operator-(const mod_int&amp; b)const
+    {
+        uint64_t c=a+mod-b.a;
+        if(c&gt;=mod)c-=mod;
+        return mod_int(c,true);
+    }
+    mod_int operator*(const mod_int&amp; b)const
+    {
+        return mod_int(1ull*a*b.a%mod,true);
+    }
+    mod_int&amp; operator+=(const mod_int&amp; b){return *this=*this+b;}
+    mod_int&amp; operator-=(const mod_int&amp; b){return *this=*this-b;}
+    mod_int&amp; operator*=(const mod_int&amp; b){return *this=*this*b;}
+    bool operator==(const mod_int&amp; b)const{return a==b.a;}
+    bool operator!=(const mod_int&amp; b)const{return a!=b.a;}
+    friend std::istream&amp; operator&gt;&gt;(std::istream&amp; in,mod_int&amp; b)
+    {
+        int64_t a;in&gt;&gt;a;
+        b=mod_int(a);
+        return in;
+    }
+    friend std::ostream&amp; operator&lt;&lt;(std::ostream&amp; out,const mod_int&amp; b)
+    {
+        return out&lt;&lt;b.a;
+    }
+};
+using mint=mod_int&lt;1000000007&gt;;
+struct Trie
+{
+    struct node_t
+    {
+        int to[2];
+        mint sum;
+        node_t():to{0,0},sum(0){}
+    };
+    vector&lt;node_t&gt;node;
+    Trie():node(2){}
+    int newnode()
+    {
+        node.emplace_back();
+        return node.size()-1;
+    }
+    void insert(ll val,mint w)
+    {
+        int rt=1;
+        node[rt].sum+=w;
+        for(int i=60;i&gt;=0;--i)
+        {
+            int k=val&gt;&gt;i&amp;1;
+            if(!node[rt].to[k])
+            {
+                int p=newnode();
+                node[rt].to[k]=p;
+            }
+            rt=node[rt].to[k];
+            node[rt].sum+=w;
+        }
+    }
+    mint query(ll val,ll lim)
+    {
+        mint res=0;
+        int rt=1;
+        for(int i=60;i&gt;=0;--i)
+        {
+            int bitV=val&gt;&gt;i&amp;1;
+            int bitK=lim&gt;&gt;i&amp;1;
+            if(!rt)break;
+            if(bitK)rt=node[rt].to[bitV^1];
+            else 
+            {
+                res+=node[node[rt].to[bitV^1]].sum;
+                rt=node[rt].to[bitV];
+            }
+        }
+        if(rt)res+=node[rt].sum;
+        return res;
+    }
+    mint at(ll val)
+    {
+        int rt=1;
+        for(int i=60;i&gt;=0;--i)
+        {
+            int k=val&gt;&gt;i&amp;1;
+            if(!node[rt].to[k])return 0;
+            rt=node[rt].to[k];
+        }
+        return node[rt].sum;
+    }
+    mint get(){return node[1].sum;}
+};
+signed main()
+{
+    // freopen("debug.txt","w",stderr);
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    ll k1,k2;
+    cin&gt;&gt;n&gt;&gt;k1&gt;&gt;k2;
+    // vector&lt;vector&lt;mint&gt;&gt;dp(n+1,vector&lt;mint&gt;(n+1));
+    vector&lt;ll&gt;a(n+1);
+    for(int i=1;i&lt;=n;++i)cin&gt;&gt;a[i];
+    sort(a.begin()+1,a.end(),greater&lt;&gt;());
+    a[0]=0x3f3f3f3f3f3f3f3fll;
+    Trie tr1,tr2;
+    // Tr1.at(j) dp[i][j]
+    // Tr2.at(j) dp[j][i]
+    tr1.insert(a[0],1);
+    tr2.insert(a[0],1);
+    for(int i=2;i&lt;=n;++i)
+    {
+        mint val1=tr2.query(a[i],k1);
+        mint val2=tr1.query(a[i],k2);
+        Trie ntr1=((a[i-1]^a[i])&gt;=k1)?move(tr1):Trie();
+        Trie ntr2=((a[i-1]^a[i])&gt;=k2)?move(tr2):Trie();
+        ntr1.insert(a[i-1],val1);
+        ntr2.insert(a[i-1],val2);
+        tr1=move(ntr1);
+        tr2=move(ntr2);        
+    }
+    mint ans=0;
+    ans+=tr1.get()-tr1.at(a[0]);
+    ans+=tr2.get()-tr2.at(a[0]);
+    cout&lt;&lt;ans&lt;&lt;'\n';
+    // dp[1][0]=dp[0][1]=1;
+    // for(int i=2;i&lt;=n;++i)
+    // {
+    //     // dp[i][j]：b1 is end with i,b2 is end with j,ways
+    //     for(int j=0;j&lt;i;++j)
+    //     {
+    //         if((a[i-1]^a[i])&gt;=k1)dp[i][j]+=dp[i-1][j];
+    //         if((a[i-1]^a[i])&gt;=k2)dp[j][i]+=dp[j][i-1];
+    //     }
+    //     for(int j=0;j&lt;i;++j)
+    //     {
+    //         if((a[i]^a[j])&gt;=k1)dp[i][i-1]+=dp[j][i-1];
+    //         if((a[i]^a[j])&gt;=k2)dp[i-1][i]+=dp[i-1][j];
+    //     }
+    // }
+    // mint ans=0;
+    // for(int i=1;i&lt;=n;++i)
+    //     ans+=dp[i][n]+dp[n][i];
+    // cout&lt;&lt;ans;
+}
+</code></pre>
+</details>
+
+</body>
+</html>
