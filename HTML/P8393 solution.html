@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>颜色合并操作序列</title>
+
+<style>
+  :root {
+    --bg: #ffffff;
+    --text: #222222;
+    --muted: #666666;
+    --border: #e5e5e5;
+    --code-bg: #f6f8fa;
+    --quote-bg: #f8f9fa;
+    --accent: #0969da;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0 auto;
+    max-width: 860px;
+    padding: 32px 20px 64px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+                 "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.75;
+    color: var(--text);
+    background: var(--bg);
+  }
+
+  h1 {
+    font-size: 1.55em;
+    margin: 2em 0 0.6em;
+    padding-bottom: 0.3em;
+    border-bottom: 1px solid var(--border);
+  }
+  h1:first-child { margin-top: 0; }
+
+  h2 { font-size: 1.2em; margin: 1.6em 0 0.5em; }
+  h3 { font-size: 1.05em; margin: 1.4em 0 0.4em; color: var(--muted); }
+
+  p { margin: 0.85em 0; }
+
+  ol, ul { padding-left: 1.6em; }
+  li { margin: 0.35em 0; }
+
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 2em 0;
+  }
+
+  blockquote {
+    margin: 1em 0;
+    padding: 0.6em 1em;
+    background: var(--quote-bg);
+    border-left: 4px solid var(--accent);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0.5em 0; }
+
+  code {
+    font-family: "JetBrains Mono", "Fira Code", Consolas,
+                 "Courier New", monospace;
+    font-size: 0.9em;
+    background: var(--code-bg);
+    padding: 0.15em 0.35em;
+    border-radius: 4px;
+  }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    overflow: auto;
+    max-height: 75vh;
+    line-height: 1.55;
+    tab-size: 4;
+  }
+
+  pre code {
+    background: none;
+    padding: 0;
+    font-size: 0.88em;
+  }
+
+  .math-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.2em 0;
+  }
+
+  mjx-container { color: inherit; }
+
+  details {
+    margin: 1.2em 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0 16px;
+  }
+  details[open] { padding-bottom: 10px; }
+
+  summary {
+    cursor: pointer;
+    padding: 10px 0;
+    font-weight: 600;
+    color: var(--accent);
+    user-select: none;
+  }
+  summary:hover { text-decoration: underline; }
+
+  @media (max-width: 600px) {
+    body { padding: 20px 14px 48px; }
+    h1   { font-size: 1.3em; }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117;
+      --text: #c9d1d9;
+      --muted: #8b949e;
+      --border: #30363d;
+      --code-bg: #161b22;
+      --quote-bg: #161b22;
+      --accent: #58a6ff;
+    }
+  }
+</style>
+
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath:  [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$'], ['\\[', '\\]']]
+    },
+    options: {
+      skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+    }
+  };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+
+<body>
+
+<h1>题意</h1>
+
+<p>给定一个 $n$ 点 $m$ 边的图，点 $i$ 有一个权值 $s_i$ 和颜色 $c_i$，初始 $c_i=i$。定义 $c_i$ 的价值为</p>
+
+<div class="math-display">
+$$
+V(c)=\sum_{c_i=c}s_i
+$$
+</div>
+
+<p>再定义一次操作为选定两个相邻的点 $u,v$，若 $V(c_u)\geq V(c_v)$，则使 $c_v=c_u$。现要用若干次操作使所有 $c_i$ 相同，输出一个 01 串，第 $i$ 位为 $1$ 代表存在操作序列使最后所有的 $c_i$ 均为 $i$。</p>
+
+<p><strong>数据范围：</strong>$n,m\leq 2\times 10^5,s_i\leq 10^9$。</p>
+
+<hr>
+
+<h1>题解</h1>
+
+<p>发现一个性质：无论何时，同色的点一定构成一个连通块。于是颜色为 $c$ 的点数就是颜色为 $c$ 的连通块的大小。而因为又有类似连通块合并的操作，所以想到用并查集来维护。</p>
+
+<p>具体的，初始每个点都是一个独立的连通块，按大小升序排序。考虑一种类似 Kruskal 重构树的思路，每次加入一个点 $u$，检查 $u$ 的所有邻居 $v$，若 $v$ 已经被加入过就将 $v$ 所在连通块的根接在 $u$ 下面。这样就得到了一棵满足父节点权值 $\geq$ 子节点权值的树。</p>
+
+<p>然后 dfs 一遍求出子树和 $\text{siz}_u$，这个 $\text{siz}_u$ 代表的就是把子树中所有点都合并后的连通块大小，此时只需要判断 $\text{siz}_u$ 是否小于 $s_{fa[u]}$ 即可，如果小于，则说明 $u$ 把它能吃的所有点都吃掉仍比父亲小，无法继续向上走，否则若可以一路走到根节点则说明可以成为答案。这个也可以通过一次 dfs 解决。</p>
+
+<p>所以就求出了所有点是否可以成为答案，输出即可。复杂度为建树 $\mathcal O(n\log n+n\alpha(n))$，dfs 复杂度 $\mathcal O(n)$，故总复杂度 $\mathcal O(n\log n+n\alpha(n))$。</p>
+
+<details>
+<summary>代码（点击展开）</summary>
+
+<pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+// using ll=long long;
+#define int long long
+struct UnionFind
+{
+    vector&lt;int&gt;fa;
+    UnionFind(int n):fa(n+1){for(int i=1;i&lt;=n;++i)fa[i]=i;}
+    int find(int x){return fa[x]==x?x:fa[x]=find(fa[x]);}
+    void merge(int u,int v)
+    {
+        u=find(u),v=find(v);
+        if(u==v)return;
+        fa[u]=v;
+    }
+    bool check(int u,int v){return find(u)==find(v);}
+};
+signed main()
+{
+    freopen("debug.txt","w",stderr);
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n,m;
+    cin&gt;&gt;n&gt;&gt;m;
+    vector&lt;vector&lt;int&gt;&gt;gra(n+1);
+    vector&lt;int&gt;s(n+1);
+    for(int i=1;i&lt;=n;++i)cin&gt;&gt;s[i];
+    for(int i=1,a,b;i&lt;=m;++i)
+    {
+        cin&gt;&gt;a&gt;&gt;b;
+        gra[a].emplace_back(b);
+        gra[b].emplace_back(a);
+    }
+    vector&lt;int&gt;ord(n+1);
+    iota(ord.begin(),ord.end(),0ll);
+    sort(ord.begin(),ord.end(),[&amp;](int i,int j){return s[i]&lt;s[j];});
+    vector&lt;vector&lt;int&gt;&gt;tr(n+1);
+    vector&lt;int&gt;vis(n+1);
+    UnionFind dsu(n);
+    for(int i=1;i&lt;=n;++i)
+    {
+        int u=ord[i];
+        for(int v:gra[u])
+        {
+            if(dsu.check(u,v)||!vis[v])continue;
+            int rv=dsu.find(v);
+            tr[u].emplace_back(rv);
+            tr[rv].emplace_back(u);
+            dsu.fa[rv]=u;
+        }
+        vis[u]=true;
+    }
+    int cnt=0,rt=0;
+    for(int i=1;i&lt;=n;++i)
+    {
+        if(dsu.find(i)==i)
+            if(rt==0)rt=i;
+            else return cout&lt;&lt;string(n,'0'),0;
+    }
+    vector&lt;int&gt;siz(n+1);
+    auto dfs1=[&amp;](auto&amp;&amp; self,int u,int f)-&gt;void
+    {
+        siz[u]=s[u];
+        for(int v:tr[u])
+        {
+            if(v==f)continue;
+            self(self,v,u);
+            siz[u]+=siz[v];
+        }
+    };
+    vector&lt;bool&gt;ans(n+1);
+    auto dfs2=[&amp;](auto&amp;&amp; self,int u,int f)-&gt;void
+    {
+        ans[u]=true;
+        for(int v:tr[u])
+        {
+            if(v==f)continue;
+            if(s[u]&lt;=siz[v])self(self,v,u);
+        }
+    };
+    dfs1(dfs1,rt,0);
+    dfs2(dfs2,rt,0);
+    for(int i=1;i&lt;=n;++i)cout&lt;&lt;ans[i];
+}
+</code></pre>
+
+</details>
+
+</body>
+</html>
