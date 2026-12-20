@@ -6,6 +6,7 @@ import argparse
 from datetime import datetime
 
 LOG_FILE = "upload_log.json"
+CHANGELOG_FILE = "CHANGELOG.md" # 🌟 新增：给人看的日志文件
 
 def load_log():
     if os.path.exists(LOG_FILE):
@@ -16,6 +17,22 @@ def load_log():
 def save_log(log_data):
     with open(LOG_FILE, 'w', encoding='utf-8') as f:
         json.dump(log_data, f, ensure_ascii=False, indent=4)
+
+# 🌟 新增：生成 Markdown 格式的更新日志
+def generate_changelog(log_data):
+    md_content = "# 📜 仓库更新日志 (Changelog)\n\n"
+    md_content += "> 本文件由 `add.py` 自动生成，记录每次代码上传的历史。\n\n"
+    md_content += "| 编号 | 更新时间 | 模块/文件 | 提交信息 |\n"
+    md_content += "| :---: | :---: | :--- | :--- |\n"
+    
+    # 倒序遍历，让最新的记录显示在最上面
+    for log in reversed(log_data):
+        # 对提交信息进行转义，防止表格格式错乱
+        msg = log['commit_msg'].replace('|', '\\|')
+        md_content += f"| **#{log['id']:03d}** | {log['timestamp']} | {log['name']} | {msg} |\n"
+        
+    with open(CHANGELOG_FILE, 'w', encoding='utf-8') as f:
+        f.write(md_content)
 
 def run_git(args, desc, show_output=False):
     res = subprocess.run(args, capture_output=True, text=True,
@@ -28,42 +45,32 @@ def run_git(args, desc, show_output=False):
     return res
 
 def main():
-    # 🌟 1. 配置命令行参数
     parser = argparse.ArgumentParser(description="自动提交并推送 Git 仓库")
     parser.add_argument("--name", "-n", type=str, help="指定要上传的文件/模块名称")
     parser.add_argument("--yes", "-y", action="store_true", help="跳过 Y/N 确认提示，直接提交")
     parser.add_argument("--find", "-f", action="store_true", help="查看当前有哪些更改还未推送到 GitHub")
-    # 🌟 新增：--message 参数
-    parser.add_argument("--message", "-m", type=str, help="自定义 commit 信息（不填则自动生成带编号和时间的格式）")
+    parser.add_argument("--message", "-m", type=str, help="自定义 commit 信息")
     args = parser.parse_args()
 
-    # 🌟 2. 处理 --find 命令（查看未推送状态）
     if args.find:
         print("🔍 正在检查未推送的更改...\n")
-        
         log_res = subprocess.run(["git", "log", "origin/main..HEAD", "--oneline", "--stat"], 
                                  capture_output=True, text=True, encoding='utf-8', errors='ignore')
-        
         if log_res.stdout.strip():
             print("📦 【已提交但未推送的 Commit】:")
             print(log_res.stdout)
         else:
             print("✅ 没有已提交但未推送的 Commit。")
-            
         print("-" * 50)
-        
         status_res = subprocess.run(["git", "status", "--short"], 
                                     capture_output=True, text=True, encoding='utf-8', errors='ignore')
-        
         if status_res.stdout.strip():
             print("📝 【工作区未提交的修改】:")
             print(status_res.stdout)
         else:
             print("✅ 工作区干净，没有未提交的修改。")
-            
         sys.exit(0)
 
-    # 🌟 3. 获取文件名（优先用参数，没有参数再询问）
     if args.name:
         name = args.name.strip()
     else:
@@ -73,13 +80,11 @@ def main():
         print("❌ 文件名不能为空！")
         sys.exit(1)
 
-    # 🌟 4. 确认环节（如果加了 -y 就跳过）
     if not args.yes:
         if input(f"是否将 {name} 更新至仓库？(Y/N): ").upper() != 'Y':
             print("取消成功")
             sys.exit(0)
 
-    # 同步远程
     print("正在同步远程仓库 (pull --rebase --autostash)...")
     run_git(["git", "pull", "--rebase", "--autostash", "origin", "main"], "拉取远程代码")
 
@@ -93,7 +98,6 @@ def main():
     next_id = max((item['id'] for item in log_data), default=0) + 1
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     
-    # 🌟 5. 决定 commit 信息：有自定义就用自定义，没有就自动生成
     if args.message:
         commit_msg = args.message
     else:
@@ -104,7 +108,10 @@ def main():
     log_data.append({
         "id": next_id, "timestamp": timestamp, "name": name, "commit_msg": commit_msg
     })
+    
+    # 🌟 保存 JSON 并生成 Markdown 日志
     save_log(log_data)
+    generate_changelog(log_data) 
 
     print("正在执行 git add...")
     run_git(["git", "add", "."], "git add")
