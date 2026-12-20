@@ -21,7 +21,7 @@ def save_log(log_data):
 # 🌟 新增：生成 Markdown 格式的更新日志
 def generate_changelog(log_data):
     md_content = "# 📜 仓库更新日志 (Changelog)\n\n"
-    md_content += "> 本文件由 `add.py` 自动生成，记录每次代码上传的历史。\n\n"
+    md_content += "> 本文件由 `upload.py` 自动生成，记录每次代码上传的历史。\n\n"
     md_content += "| 编号 | 更新时间 | 模块/文件 | 提交信息 |\n"
     md_content += "| :---: | :---: | :--- | :--- |\n"
     
