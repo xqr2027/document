@@ -3,10 +3,11 @@ import sys
 import json
 import os
 import argparse
+import platform
 from datetime import datetime
 
 LOG_FILE = "upload_log.json"
-CHANGELOG_FILE = "CHANGELOG.md" # 🌟 新增：给人看的日志文件
+CHANGELOG_FILE = "CHANGELOG.md"
 
 def load_log():
     if os.path.exists(LOG_FILE):
@@ -18,19 +19,14 @@ def save_log(log_data):
     with open(LOG_FILE, 'w', encoding='utf-8') as f:
         json.dump(log_data, f, ensure_ascii=False, indent=4)
 
-# 🌟 新增：生成 Markdown 格式的更新日志
 def generate_changelog(log_data):
     md_content = "# 📜 仓库更新日志 (Changelog)\n\n"
     md_content += "> 本文件由 `upload.py` 自动生成，记录每次代码上传的历史。\n\n"
     md_content += "| 编号 | 更新时间 | 模块/文件 | 提交信息 |\n"
     md_content += "| :---: | :---: | :--- | :--- |\n"
-    
-    # 倒序遍历，让最新的记录显示在最上面
     for log in reversed(log_data):
-        # 对提交信息进行转义，防止表格格式错乱
         msg = log['commit_msg'].replace('|', '\\|')
         md_content += f"| **#{log['id']:03d}** | {log['timestamp']} | {log['name']} | {msg} |\n"
-        
     with open(CHANGELOG_FILE, 'w', encoding='utf-8') as f:
         f.write(md_content)
 
@@ -44,13 +40,72 @@ def run_git(args, desc, show_output=False):
         print(res.stdout.strip())
     return res
 
+def init_environment():
+    """🌟 一键初始化 Git 环境配置"""
+    print("🚀 正在初始化 Git 环境配置...\n")
+    
+    # 1. 全局 Git 配置
+    configs = [
+        ("core.quotepath", "false", "修复中文路径显示为八进制乱码"),
+        ("core.filemode", "false", "忽略文件权限变化（防止Linux下误报）"),
+        ("http.version", "HTTP/1.1", "强制使用 HTTP/1.1（解决国内网络 TLS 握手失败）"),
+    ]
+    
+    # 根据操作系统自动设置换行符
+    if platform.system() == "Windows":
+        configs.append(("core.autocrlf", "true", "Windows 自动转换换行符为 CRLF"))
+    else:
+        configs.append(("core.autocrlf", "input", "Linux/Mac 保持 LF 换行符"))
+
+    for key, value, desc in configs:
+        run_git(["git", "config", "--global", key, value], f"配置 {key}")
+        print(f"  ✅ {desc}")
+
+    # 2. 自动生成 .gitattributes (解决跨平台换行符的终极方案)
+    if not os.path.exists(".gitattributes"):
+        with open(".gitattributes", 'w', encoding='utf-8') as f:
+            f.write("* text=auto\n")
+        print("  ✅ 已生成 .gitattributes (强制统一文本文件换行符)")
+    else:
+        print("  ℹ️  .gitattributes 已存在，跳过生成")
+
+    # 3. 自动生成 .gitignore (防止提交编译垃圾)
+    if not os.path.exists(".gitignore"):
+        ignore_content = """# 编译产物
+*.o
+*.exe
+*.gch
+*.obj
+*.out
+# Python 缓存
+__pycache__/
+*.pyc
+# 系统文件
+.DS_Store
+Thumbs.db
+"""
+        with open(".gitignore", 'w', encoding='utf-8') as f:
+            f.write(ignore_content)
+        print("  ✅ 已生成 .gitignore (忽略常见垃圾文件)")
+    else:
+        print("  ℹ️  .gitignore 已存在，跳过生成")
+
+    print("\n✨ Git 环境初始化完成！现在可以正常使用 upload.py 了。")
+    sys.exit(0)
+
 def main():
     parser = argparse.ArgumentParser(description="自动提交并推送 Git 仓库")
     parser.add_argument("--name", "-n", type=str, help="指定要上传的文件/模块名称")
     parser.add_argument("--yes", "-y", action="store_true", help="跳过 Y/N 确认提示，直接提交")
     parser.add_argument("--find", "-f", action="store_true", help="查看当前有哪些更改还未推送到 GitHub")
     parser.add_argument("--message", "-m", type=str, help="自定义 commit 信息")
+    # 🌟 新增：--init 参数
+    parser.add_argument("--init", action="store_true", help="一键配置 Git 环境（解决中文乱码、跨平台换行符、TLS报错等）")
     args = parser.parse_args()
+
+    # 🌟 处理 --init 命令
+    if args.init:
+        init_environment()
 
     if args.find:
         print("🔍 正在检查未推送的更改...\n")
@@ -109,9 +164,8 @@ def main():
         "id": next_id, "timestamp": timestamp, "name": name, "commit_msg": commit_msg
     })
     
-    # 🌟 保存 JSON 并生成 Markdown 日志
     save_log(log_data)
-    generate_changelog(log_data) 
+    generate_changelog(log_data)
 
     print("正在执行 git add...")
     run_git(["git", "add", "."], "git add")

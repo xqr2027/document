@@ -1,0 +1,12 @@
+# 编译产物
+*.o
+*.exe
+*.gch
+*.obj
+*.out
+# Python 缓存
+__pycache__/
+*.pyc
+# 系统文件
+.DS_Store
+Thumbs.db
