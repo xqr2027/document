@@ -173,7 +173,7 @@ def main():
     generate_changelog(log_data)
 
     print("正在执行 git add...")
-    run_git(["git", "add", "."], "git add")
+    run_git(["git", "add", "."], "git add") 
 
     print("正在提交...")
     run_git(["git", "commit", "-m", commit_msg], "git commit", show_output=True)
