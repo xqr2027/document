@@ -167,7 +167,7 @@ def main():
     log_data.append({
         "id": next_id, "timestamp": timestamp, "name": name, "commit_msg": commit_msg
     })
-    
+      
     save_log(log_data)
     generate_changelog(log_data)
 
