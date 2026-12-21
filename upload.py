@@ -139,8 +139,15 @@ def main():
 
     # 🌟 核心修复：使用 git status -sb 智能检测，不再写死 origin/main
     if is_clean:
+        # 🌟 核心修复 2.0：强制使用英文环境 (LC_ALL=C)，防止 "ahead" 被翻译成 "领先"
+        env = os.environ.copy()
+        env["LC_ALL"] = "C"
+        
         status_branch = subprocess.run(["git", "status", "-sb"],
-                                       capture_output=True, text=True, encoding='utf-8', errors='ignore')
+                                       capture_output=True, text=True, 
+                                       encoding='utf-8', errors='ignore',
+                                       env=env)  # <--- 注意这里传入了 env
+        
         # 如果输出包含 [ahead，说明有 commit 没 push
         if "[ahead" in status_branch.stdout:
             print("\n⚠️ 工作区是干净的，但检测到有已提交未推送的 Commit。")
@@ -153,7 +160,6 @@ def main():
             print(f"\n⚠️ 工作区是干净的，没有检测到新文件或修改！")
             print(f"请先将 '{name}' 相关文件放入文件夹，再运行此脚本。\n")
             sys.exit(0)
-
     log_data = load_log()
     next_id = max((item['id'] for item in log_data), default=0) + 1
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
