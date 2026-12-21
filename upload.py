@@ -164,7 +164,7 @@ def main():
         commit_msg = f"增加 {name} [#{next_id:03d}] [{timestamp}]"         
         
     print(f"\n📝 准备提交: {commit_msg}")
-
+ 
     log_data.append({
         "id": next_id, "timestamp": timestamp, "name": name, "commit_msg": commit_msg
     })
