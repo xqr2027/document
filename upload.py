@@ -41,17 +41,12 @@ def run_git(args, desc, show_output=False):
     return res
 
 def init_environment():
-    """🌟 一键初始化 Git 环境配置"""
     print("🚀 正在初始化 Git 环境配置...\n")
-    
-    # 1. 全局 Git 配置
     configs = [
         ("core.quotepath", "false", "修复中文路径显示为八进制乱码"),
         ("core.filemode", "false", "忽略文件权限变化（防止Linux下误报）"),
         ("http.version", "HTTP/1.1", "强制使用 HTTP/1.1（解决国内网络 TLS 握手失败）"),
     ]
-    
-    # 根据操作系统自动设置换行符
     if platform.system() == "Windows":
         configs.append(("core.autocrlf", "true", "Windows 自动转换换行符为 CRLF"))
     else:
@@ -61,7 +56,6 @@ def init_environment():
         run_git(["git", "config", "--global", key, value], f"配置 {key}")
         print(f"  ✅ {desc}")
 
-    # 2. 自动生成 .gitattributes (解决跨平台换行符的终极方案)
     if not os.path.exists(".gitattributes"):
         with open(".gitattributes", 'w', encoding='utf-8') as f:
             f.write("* text=auto\n")
@@ -69,7 +63,6 @@ def init_environment():
     else:
         print("  ℹ️  .gitattributes 已存在，跳过生成")
 
-    # 3. 自动生成 .gitignore (防止提交编译垃圾)
     if not os.path.exists(".gitignore"):
         ignore_content = """# 编译产物
 *.o
@@ -99,11 +92,9 @@ def main():
     parser.add_argument("--yes", "-y", action="store_true", help="跳过 Y/N 确认提示，直接提交")
     parser.add_argument("--find", "-f", action="store_true", help="查看当前有哪些更改还未推送到 GitHub")
     parser.add_argument("--message", "-m", type=str, help="自定义 commit 信息")
-    # 🌟 新增：--init 参数
-    parser.add_argument("--init", action="store_true", help="一键配置 Git 环境（解决中文乱码、跨平台换行符、TLS报错等）")
+    parser.add_argument("--init", action="store_true", help="一键配置 Git 环境")
     args = parser.parse_args()
 
-    # 🌟 处理 --init 命令
     if args.init:
         init_environment()
 
@@ -144,10 +135,23 @@ def main():
     run_git(["git", "pull", "--rebase", "--autostash", "origin", "main"], "拉取远程代码")
 
     status = run_git(["git", "status", "--porcelain"], "检查工作区")
-    if not status.stdout.strip():
-        print(f"\n⚠️ 工作区是干净的，没有检测到新文件或修改！")
-        print(f"请先将 '{name}' 相关文件放入文件夹，再运行此脚本。\n")
-        sys.exit(0)
+    is_clean = not status.stdout.strip()
+
+    # 🌟 核心修复：如果工作区干净，检查是否有未推送的 commit
+    if is_clean:
+        unpushed = subprocess.run(["git", "log", "origin/main..HEAD", "--oneline"],
+                                  capture_output=True, text=True, encoding='utf-8', errors='ignore')
+        if unpushed.stdout.strip():
+            print("\n⚠️ 工作区是干净的，但检测到有已提交未推送的 Commit。")
+            print("🚀 将跳过 add 和 commit，直接推送到 GitHub...\n")
+            print("正在推送到 GitHub (push)...")
+            run_git(["git", "push"], "git push")
+            print(f"\n✅ 推送成功！\n")
+            sys.exit(0)
+        else:
+            print(f"\n⚠️ 工作区是干净的，没有检测到新文件或修改！")
+            print(f"请先将 '{name}' 相关文件放入文件夹，再运行此脚本。\n")
+            sys.exit(0)
 
     log_data = load_log()
     next_id = max((item['id'] for item in log_data), default=0) + 1
