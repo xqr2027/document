@@ -137,11 +137,12 @@ def main():
     status = run_git(["git", "status", "--porcelain"], "检查工作区")
     is_clean = not status.stdout.strip()
 
-    # 🌟 核心修复：如果工作区干净，检查是否有未推送的 commit
+    # 🌟 核心修复：使用 git status -sb 智能检测，不再写死 origin/main
     if is_clean:
-        unpushed = subprocess.run(["git", "log", "origin/main..HEAD", "--oneline"],
-                                  capture_output=True, text=True, encoding='utf-8', errors='ignore')
-        if unpushed.stdout.strip():
+        status_branch = subprocess.run(["git", "status", "-sb"],
+                                       capture_output=True, text=True, encoding='utf-8', errors='ignore')
+        # 如果输出包含 [ahead，说明有 commit 没 push
+        if "[ahead" in status_branch.stdout:
             print("\n⚠️ 工作区是干净的，但检测到有已提交未推送的 Commit。")
             print("🚀 将跳过 add 和 commit，直接推送到 GitHub...\n")
             print("正在推送到 GitHub (push)...")
@@ -167,7 +168,7 @@ def main():
     log_data.append({
         "id": next_id, "timestamp": timestamp, "name": name, "commit_msg": commit_msg
     })
-      
+    
     save_log(log_data)
     generate_changelog(log_data)
 
