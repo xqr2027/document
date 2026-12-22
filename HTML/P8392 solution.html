@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>物品重量与最大数量</title>
+
+<style>
+  :root {
+    --bg: #ffffff;
+    --text: #222222;
+    --muted: #666666;
+    --border: #e5e5e5;
+    --code-bg: #f6f8fa;
+    --quote-bg: #f8f9fa;
+    --accent: #0969da;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0 auto;
+    max-width: 860px;
+    padding: 32px 20px 64px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+                 "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.75;
+    color: var(--text);
+    background: var(--bg);
+  }
+
+  h1 {
+    font-size: 1.55em;
+    margin: 2em 0 0.6em;
+    padding-bottom: 0.3em;
+    border-bottom: 1px solid var(--border);
+  }
+  h1:first-child { margin-top: 0; }
+
+  h2 { font-size: 1.2em; margin: 1.6em 0 0.5em; }
+  h3 { font-size: 1.05em; margin: 1.4em 0 0.4em; color: var(--muted); }
+
+  p { margin: 0.85em 0; }
+
+  ol, ul { padding-left: 1.6em; }
+  li { margin: 0.35em 0; }
+
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 2em 0;
+  }
+
+  blockquote {
+    margin: 1em 0;
+    padding: 0.6em 1em;
+    background: var(--quote-bg);
+    border-left: 4px solid var(--accent);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0.5em 0; }
+
+  code {
+    font-family: "JetBrains Mono", "Fira Code", Consolas,
+                 "Courier New", monospace;
+    font-size: 0.9em;
+    background: var(--code-bg);
+    padding: 0.15em 0.35em;
+    border-radius: 4px;
+  }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    overflow: auto;
+    max-height: 75vh;
+    line-height: 1.55;
+    tab-size: 4;
+  }
+
+  pre code {
+    background: none;
+    padding: 0;
+    font-size: 0.88em;
+  }
+
+  .math-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.2em 0;
+  }
+
+  mjx-container { color: inherit; }
+
+  details {
+    margin: 1.2em 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0 16px;
+  }
+  details[open] { padding-bottom: 10px; }
+
+  summary {
+    cursor: pointer;
+    padding: 10px 0;
+    font-weight: 600;
+    color: var(--accent);
+    user-select: none;
+  }
+  summary:hover { text-decoration: underline; }
+
+  @media (max-width: 600px) {
+    body { padding: 20px 14px 48px; }
+    h1   { font-size: 1.3em; }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117;
+      --text: #c9d1d9;
+      --muted: #8b949e;
+      --border: #30363d;
+      --code-bg: #161b22;
+      --quote-bg: #161b22;
+      --accent: #58a6ff;
+    }
+  }
+</style>
+
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath:  [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$'], ['\\[', '\\]']]
+    },
+    options: {
+      skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+    }
+  };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+
+<body>
+
+<h1>题意</h1>
+
+<p>有 $2n+1$ 种物品，重量分别为 $-n,-n+1,\ldots, n-1,n$。重量为 $i$ 的物品有 $a_i$ 个。</p>
+
+<p>你需要拿走若干物品，使得这些物品重量之和恰好为 $l$。在此基础上，你需要拿尽可能多的物品。</p>
+
+<p>问在物品重量之和恰好为 $l$ 的基础上，你最多能拿多少物品。</p>
+
+<p><strong>数据范围：</strong>${\color{red}n\leq 300},l\leq 10^{18},0\leq a_i\leq 10^{12}$</p>
+
+<hr>
+
+<h1>题解</h1>
+
+<p>因为 $l$ 很大，普通背包跑不动，但背包是丢不掉的，所以考虑压缩背包的大小，从 $l$ 压到 $\text{poly}(n)$ 的范围。</p>
+
+<p>先把超出值域范围的明显不合法的结果判掉，考虑贪心，最 naive 的做法就是先全部拿过来，再逐步扔掉最重/最轻的东西，直到再扔一个当前的总重量就要跨过 $l$ 为止。此时的总重量肯定属于 $[l-n,l+n]$。</p>
+
+<p>设贪心策略中物品 $i$ 保留了 $b_i$ 个。经过上述贪心，与所要结果的差值被压到了 $\Delta=l-\text{sum}_\text{greedy}\in[-n,n]$。在这里做背包 DP，下证值域上限只用开到 $2n^2$ 即可。</p>
+
+<details>
+<summary>证明</summary>
+
+<p>发现当 $\Delta>0$ 的情况与 $\Delta<0$ 的情况相似，所以只证 $\Delta>0$ 的情况。</p>
+
+<p>证：显然最后贪心的结果是存在阈值 $k$，使重量 $<k$ 的物品全部保留，重量 $\geq k$ 的物品全部或部分丢弃。</p>
+
+<p>因为 $\Delta>0$ 时 $k>0$。</p>
+
+<p>先证最优解中不存在一个集合，使可以通过丢弃和拾取一些物品，使总重量不变。反证法，假设存在两个可重集 $A,B$，使拾取物品的集合为 $A$，丢弃的集合为 $B$，所以 $\displaystyle\sum_{w\in A}w=\sum_{w\in B}w$，因为拾取的物品重量 $\geq k$，丢弃的 $\leq k-1$，所以拾取的物品每件重量都肯定高于丢弃的，所以有 $|A|\lt |B|$，即物品变少，去掉后变优，与最优解矛盾，故肯定不存在这样的集合。</p>
+
+<p>由一维 Steinitz 引理，可将这些操作重排使每个前缀和均属于 $[-n,n]$。所以不同的前缀和至多有 $2n+1$ 个，所以整个序列长度至多为 $2n$（$pre_0=0$），又单个物体重量 $\leq n$，所以值域开到 $[-2n^2,2n^2]$ 即可。</p>
+
+</details>
+
+<p>dp 数组两维的大小分析好了，实现即可。我的代码写了二进制拆分。</p>
+
+<p>复杂度：$\mathcal O(n^3\log n)$。</p>
+
+<details>
+<summary>代码（点击展开）</summary>
+
+<pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+#define int long long
+template&lt;typename T&gt;
+struct Vector
+{
+    int siz;//[-siz,siz]
+    vector&lt;T&gt;val;
+    Vector():siz(0),val(1){}
+    Vector(int siz):siz(siz),val(siz&lt;&lt;1|1){}
+    T&amp; operator[](const int i){return val[i+siz];}
+    const T&amp; operator[](const int i)const{return val[i+siz];}
+};
+signed main()
+{
+#ifndef ONLINE_JUDGE
+    // freopen("debug.txt","w",stderr);
+#endif
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n,l;
+    cin&gt;&gt;n&gt;&gt;l;
+    int ulim=0,dlim=0;
+    Vector&lt;int&gt;a(n);
+    for(int i=-n;i&lt;=n;++i)
+    {
+        cin&gt;&gt;a[i];
+        if(i&gt;=0)ulim+=a[i]*i;
+        if(i&lt;=0)dlim+=a[i]*i;
+    }
+    Vector&lt;int&gt;b=a;
+    if(l&gt;ulim||l&lt;dlim)return cout&lt;&lt;"impossible\n",0;
+    int now=ulim+dlim;
+    int tot=0;
+    if(now&gt;l)
+    {
+        int dif=now-l;
+        for(int i=n;i&gt;=1;--i)
+        {
+            if(dif&lt;=0)break;
+            int w=i;
+            int cur=min(dif/w,a[i]);
+            if(cur*w&lt;dif&amp;&amp;cur!=b[i])++cur;
+            b[i]-=cur;
+            now-=cur*w;
+            dif-=cur*w;
+        }
+    }
+    else 
+    {
+        int dif=l-now;
+        for(int i=-n;i&lt;=-1;++i)
+        {
+            if(dif&lt;=0)break;
+            int w=-i;
+            int cur=min(dif/w,a[i]);
+            if(cur*w&lt;dif&amp;&amp;cur!=b[i])++cur;
+            b[i]-=cur;
+            now+=cur*w;
+            dif-=cur*w;
+        }
+    }
+    int lim=n*n*4;
+    vector&lt;int&gt;dp(lim+1,-1e18);
+    auto add=[&amp;](int v,int w,int c)-&gt;void
+    {
+        if(c&lt;=0||w==0)return;
+        c=min(c,n&lt;&lt;1);
+        vector&lt;pair&lt;int,int&gt;&gt;obj;
+        for(int k=1;c&gt;0;c-=k,k&lt;&lt;=1)
+        {
+            k=min(k,c);
+            obj.emplace_back(k*v,k*w);
+        }
+        if(w&gt;0)
+        {
+            for(auto&amp; [V,W]:obj)
+                for(int i=lim;i&gt;=W;--i)
+                    dp[i]=max(dp[i],dp[i-W]+V);
+        }
+        else 
+        {
+            for(auto&amp; [V,W]:obj)
+            for(int i=0;i-W&lt;=lim;++i)
+                dp[i]=max(dp[i],dp[i-W]+V);
+        }
+    };
+    int offset=2*n*n;
+    dp[offset]=0;
+    for(int i=-n;i&lt;=n;++i)
+    {
+        if(i==0)continue;
+        add( 1, i,a[i]-b[i]);
+        add(-1,-i,b[i]);
+    }
+    int tar=l-now;
+    int pos=offset+tar;
+    if(pos&gt;=0&amp;&amp;pos&lt;=lim&amp;&amp;dp[pos]&gt;-1e9)
+    {
+        int res=a[0];
+        for(int i=-n;i&lt;=n;++i)
+            if(i)res+=b[i];
+        cout&lt;&lt;res+dp[pos]&lt;&lt;'\n';
+    }
+    else cout&lt;&lt;"impossible\n";
+}
+</code></pre>
+
+</details>
+
+</body>
+</html>
