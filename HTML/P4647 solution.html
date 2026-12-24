@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>旗杆挂旗代价</title>
+
+<style>
+  :root {
+    --bg: #ffffff;
+    --text: #222222;
+    --muted: #666666;
+    --border: #e5e5e5;
+    --code-bg: #f6f8fa;
+    --quote-bg: #f8f9fa;
+    --accent: #0969da;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0 auto;
+    max-width: 860px;
+    padding: 32px 20px 64px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+                 "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.75;
+    color: var(--text);
+    background: var(--bg);
+  }
+
+  h1 {
+    font-size: 1.55em;
+    margin: 2em 0 0.6em;
+    padding-bottom: 0.3em;
+    border-bottom: 1px solid var(--border);
+  }
+  h1:first-child { margin-top: 0; }
+
+  h2 { font-size: 1.2em; margin: 1.6em 0 0.5em; }
+  h3 { font-size: 1.05em; margin: 1.4em 0 0.4em; color: var(--muted); }
+
+  p { margin: 0.85em 0; }
+
+  ol, ul { padding-left: 1.6em; }
+  li { margin: 0.35em 0; }
+
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 2em 0;
+  }
+
+  blockquote {
+    margin: 1em 0;
+    padding: 0.6em 1em;
+    background: var(--quote-bg);
+    border-left: 4px solid var(--accent);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0.5em 0; }
+
+  code {
+    font-family: "JetBrains Mono", "Fira Code", Consolas,
+                 "Courier New", monospace;
+    font-size: 0.9em;
+    background: var(--code-bg);
+    padding: 0.15em 0.35em;
+    border-radius: 4px;
+  }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    overflow: auto;
+    max-height: 75vh;
+    line-height: 1.55;
+    tab-size: 4;
+  }
+
+  pre code {
+    background: none;
+    padding: 0;
+    font-size: 0.88em;
+  }
+
+  .math-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.2em 0;
+  }
+
+  mjx-container { color: inherit; }
+
+  details {
+    margin: 1.2em 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0 16px;
+  }
+  details[open] { padding-bottom: 10px; }
+
+  summary {
+    cursor: pointer;
+    padding: 10px 0;
+    font-weight: 600;
+    color: var(--accent);
+    user-select: none;
+  }
+  summary:hover { text-decoration: underline; }
+
+  @media (max-width: 600px) {
+    body { padding: 20px 14px 48px; }
+    h1   { font-size: 1.3em; }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117;
+      --text: #c9d1d9;
+      --muted: #8b949e;
+      --border: #30363d;
+      --code-bg: #161b22;
+      --quote-bg: #161b22;
+      --accent: #58a6ff;
+    }
+  }
+</style>
+
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath:  [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$'], ['\\[', '\\]']]
+    },
+    options: {
+      skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+    }
+  };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+
+<body>
+
+<h1>题意</h1>
+
+<p>给定 $n$ 根旗杆，第 $i$ 根旗杆高度为 $h_i$，需要挂 $k_i$ 面旗帜。定义一面旗帜的代价为其后面的旗杆上同高度的旗帜数。求所有可能的挂旗帜的方案中所有旗帜代价和的最小值。</p>
+
+<p><strong>数据范围：</strong>$n,h_i,k_i\leq 10^5$。</p>
+
+<hr>
+
+<h1>题解</h1>
+
+<p>令高度为 $i$ 的旗帜有 $s_i$ 面，则这个高度的总贡献为 $0+1+\cdots+(s_i-1)=\dfrac{1}{2}s_i(s_i-1)$。所以发现总代价和旗杆顺序没有关系。令 $f(x)=\dfrac 12x(x-1)$，则总代价即为 $\displaystyle\sum_i{f(i)}$。不难发现 $s$ 的分布越平均，总的答案越小。</p>
+
+<p>考虑贪心。先证存在最优解使 $s$ 单调不增。</p>
+
+<details>
+<summary>证明</summary>
+
+<p>反证法，假设最优解中存在 $i\gt j$ 使 $s_i\gt s_j$。</p>
+
+<p>显然因为 $s_i\neq s_j$，所以存在一根柱子使他的高度 $i$ 挂了旗帜而高度 $j$ 没有。因为 $i$ 能挂，所以这根柱子高度不小于 $i$，也就不小于 $j$，从而可以把这根柱子上高度为 $i$ 的旗帜下放使其高度为 $j$。</p>
+
+<p>此时 $s_i\gets s_i-1$，$s_i$ 的贡献减少了 $s_i-1$，而 $s_j\gets s_j+1$，贡献增加了 $s_j$，所以对于任意一个结果序列 $s$，总可以进行一系列操作使 $s$ 单调不增且答案不增。$\square$</p>
+
+</details>
+
+<p>显然，先处理矮柱子比先处理高柱子不劣，因为可以操作的空间更大一些，所以按 $h$ 升序排列柱子。</p>
+
+<p>因为存在最优解满足 $s$ 不增，所以它的任意前缀也满足这个性质。考虑增量更新，按 $h$ 升序加入至当前答案中。因为要使 $s$ 尽量平均，所以每次选取最小的 $k$ 个满足 $i\leq h$ 的 $s_i$ 加上 $1$ 即可（因为无法把旗帜挂在高度大于 $h$ 的点）。</p>
+
+<h2>$\mathcal O(n\log n+nH)$ 做法</h2>
+
+<p>因为 $s$ 数组不增，所以每次选取最小的 $s_i$ 加上 $1$ 相当于给区间 $[h-k+1,h]$ 加上 $1$。但加了之后可能单调性就被破坏了，还要维护单调性。</p>
+
+<p>令 $s$ 中值为 $s_{h-k+1}$ 的极长连续段为 $[l,r]$，长度为 $len=r-l+1$，则在区间 $[r+1,h]$ 直接加上 $1$，把原来在 $[h-k+1,r]$ 的加法平移至 $[l,r-(h-k+1)+l]$ 即可保证单调性。实现时暴力找出 $l,r$ 即可，期望得分 $89$ 分。</p>
+
+<details>
+<summary>代码（点击展开）</summary>
+
+<p>注释中是暴力找前 $k$ 小的代码。</p>
+
+<pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+#define int long long
+signed main()
+{
+#ifndef ONLINE_JUDGE
+    freopen("debug.txt","w",stderr);
+#endif
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    cin&gt;&gt;n;
+    vector&lt;pair&lt;int,int&gt;&gt;a(n+1);
+    int lim=0;
+    for(int i=1;i&lt;=n;++i)cin&gt;&gt;a[i].first&gt;&gt;a[i].second,lim=max(lim,a[i].first);
+    sort(a.begin()+1,a.end());
+    vector&lt;int&gt;sum(lim+1);
+    for(int i=1;i&lt;=n;++i)
+    {
+        auto cmp=[&amp;](const pair&lt;int,int&gt;&amp; a,const pair&lt;int,int&gt;&amp; b)-&gt;bool
+        {
+            if(a.first!=b.first)return a.first&lt;b.first;
+            return a.second&lt;b.second;
+        };
+        auto&amp; [h,k]=a[i];
+        int val=sum[h-k+1];
+        int l=h-k+1,r=h-k+1;
+        while(l&gt;=2&amp;&amp;sum[l-1]==val)--l;
+        while(r &lt;h&amp;&amp;sum[r+1]==val)++r;
+        for(int j=r+1;j&lt;=h;++j)sum[j]++;
+        // k-(h-r)=k+r-h;
+        // l+k+r-h-1
+        for(int j=l;j&lt;=l+k+r-h-1;++j)sum[j]++;
+        // vector&lt;pair&lt;int,int&gt;&gt;all;
+        // for(int j=1;j&lt;=h;++j)
+        //     all.emplace_back(sum[j],j);
+        // nth_element(all.begin(),all.begin()+k-1,all.end(),cmp);
+        // for(int j=0;j&lt;k;++j)
+        //     sum[all[j].second]++;
+        // for(int j=h-k+1;j&lt;=h;++j)
+        //     sum[j]++;
+        // cerr&lt;&lt;h&lt;&lt;'\t'&lt;&lt;k&lt;&lt;'\t'&lt;&lt;':';
+        // for(int j=1;j&lt;=lim;++j)cerr&lt;&lt;sum[j]&lt;&lt;" \n"[lim==j];
+    }
+    int ans=0;
+    for(int i=1;i&lt;=lim;++i)ans+=sum[i]*(sum[i]-1)/2;
+    cout&lt;&lt;ans&lt;&lt;'\n';
+}
+</code></pre>
+
+</details>
+
+<h2>$\mathcal O(n\log n+n\log H)$ 做法</h2>
+
+<p>把之前解法中的区间加用 BIT 维护，找 $l,r$ 改为 BIT 上倍增即可，期望得分 $100$ 分。</p>
+
+<details>
+<summary>代码（点击展开）</summary>
+
+<pre><code class="language-cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+#define int long long
+struct BIT
+{
+    vector&lt;int&gt;bit;
+    BIT(int n):bit(n+1){bit[0]=n;}
+    void add(int x,int v){for(;x&lt;=bit[0];x+=x&amp;-x)bit[x]+=v;}
+    int query(int x){int res=0;for(;x;x^=x&amp;-x)res+=bit[x];return res;}
+    int find(int v,int lim)
+    {
+        int res=0,sum=0;
+        int st=__lg(bit[0])+1;
+        for(int j=st;j&gt;=0;--j)
+        {
+            int nxt=res+(1&lt;&lt;j);
+            if(nxt&gt;lim)continue;
+            if(sum+bit[nxt]&gt;v)sum+=bit[nxt],res|=1&lt;&lt;j;
+        }
+        return res;
+    }
+    void range_add(int l,int r){add(l,1);if(r!=bit[0])add(r+1,-1);}
+};
+signed main()
+{
+#ifndef ONLINE_JUDGE
+    freopen("debug.txt","w",stderr);
+#endif
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    cin&gt;&gt;n;
+    vector&lt;pair&lt;int,int&gt;&gt;a(n+1);
+    int lim=0;
+    for(int i=1;i&lt;=n;++i)cin&gt;&gt;a[i].first&gt;&gt;a[i].second,lim=max(lim,a[i].first);
+    sort(a.begin()+1,a.end());
+    // vector&lt;int&gt;sum(lim+1);
+    BIT bit(lim+1);
+    for(int i=1;i&lt;=n;++i)
+    {
+        auto&amp; [h,k]=a[i];
+        int val=bit.query(h-k+1);
+        int l=bit.find(val,h)+1;
+        int r=bit.find(val-1,h);
+        bit.range_add(r+1,h);
+        bit.range_add(l,l+k+r-h-1);
+        // int val=sum[h-k+1];
+        // int l=h-k+1,r=h-k+1;
+        // while(l&gt;=2&amp;&amp;sum[l-1]==val)--l;
+        // while(r &lt;h&amp;&amp;sum[r+1]==val)++r;
+        // for(int j=r+1;j&lt;=h;++j)sum[j]++;
+        // for(int j=l;j&lt;=l+k+r-h-1;++j)sum[j]++;
+    }
+    int64_t ans=0;
+    for(int i=1;i&lt;=lim;++i)
+    {
+        int u=bit.query(i);
+        ans+=1ll*u*(u-1)/2;
+    }
+    cout&lt;&lt;ans&lt;&lt;'\n';
+}
+</code></pre>
+
+</details>
+
+</body>
+</html>
